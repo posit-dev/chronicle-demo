@@ -46,6 +46,34 @@ services:
           --lifecycle-configuration file:///config/lifecycle.json
         echo "bucket chronicle-v2 is ready"
 
+  # The standalone Chronicle server, on its own host. Agents send to
+  # http://chronicle-server:5252. The image's config file sets local storage,
+  # and these variables switch it to S3. CHRONICLE_S3STORAGE_ENDPOINT is needed
+  # only for the local S3 stand-in.
+  chronicle-server:
+    image: ghcr.io/posit-dev/chronicle:${CHRONICLE_SERVER_VERSION}
+    hostname: chronicle-server
+    depends_on:
+      s3-setup:
+        condition: service_completed_successfully
+    environment:
+      CHRONICLE_LOCALSTORAGE_ENABLED: "false"
+      CHRONICLE_S3STORAGE_ENABLED: "true"
+      CHRONICLE_S3STORAGE_BUCKET: chronicle-v2
+      CHRONICLE_S3STORAGE_REGION: us-east-1
+      CHRONICLE_S3STORAGE_ENDPOINT: http://s3:8333
+      AWS_ACCESS_KEY_ID: ${S3_SERVER_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SERVER_SECRET_KEY}
+    # The server ID lives here. Without a persistent volume, each restart gets a
+    # new ID and loses up to the current hour of data.
+    volumes:
+      - chronicle-server-state:/var/lib/posit-chronicle
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5252/"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
   # The AWS CLI for scripts/aws.sh.
   aws:
     image: amazon/aws-cli:${AWS_CLI_VERSION}
@@ -57,3 +85,4 @@ services:
 
 volumes:
   s3-data:
+  chronicle-server-state:
