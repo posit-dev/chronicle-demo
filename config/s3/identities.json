@@ -1,0 +1,33 @@
+{
+  "identities": [
+    {
+      "name": "chronicle-server",
+      "credentials": [
+        {
+          "accessKey": "chronicle-server",
+          "secretKey": "chronicle-server-demo-secret"
+        }
+      ],
+      "actions": [
+        "Admin:chronicle-v2",
+        "Read:chronicle-v2",
+        "List:chronicle-v2",
+        "Write:chronicle-v2",
+        "Tagging:chronicle-v2"
+      ]
+    },
+    {
+      "name": "reports",
+      "credentials": [
+        {
+          "accessKey": "reports",
+          "secretKey": "reports-demo-secret"
+        }
+      ],
+      "actions": [
+        "Read:chronicle-v2",
+        "List:chronicle-v2"
+      ]
+    }
+  ]
+}

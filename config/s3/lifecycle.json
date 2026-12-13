@@ -1,0 +1,28 @@
+{
+  "Rules": [
+    {
+      "ID": "hourly",
+      "Filter": { "Prefix": "hourly/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 7 }
+    },
+    {
+      "ID": "private",
+      "Filter": { "Prefix": "private/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 7 }
+    },
+    {
+      "ID": "daily",
+      "Filter": { "Prefix": "daily/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 400 }
+    },
+    {
+      "ID": "curated",
+      "Filter": { "Prefix": "curated/" },
+      "Status": "Enabled",
+      "Expiration": { "Days": 400 }
+    }
+  ]
+}

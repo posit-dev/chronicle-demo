@@ -1,0 +1,59 @@
+# The main setup. Start it with scripts/start.sh, which sets the project name and
+# the values this file reads from .env.
+
+x-aws-env: &aws-env
+  AWS_ENDPOINT_URL: http://s3:8333
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ${S3_SERVER_ACCESS_KEY}
+  AWS_SECRET_ACCESS_KEY: ${S3_SERVER_SECRET_KEY}
+
+services:
+  # SeaweedFS stands in for Amazon S3. Its S3 gateway listens on s3:8333, and
+  # its file browser, which lists the bucket under /buckets/, on port 8888.
+  s3:
+    image: chrislusf/seaweedfs:${SEAWEEDFS_VERSION}
+    command: server -dir=/data -s3 -s3.config=/etc/seaweedfs/identities.json
+    ports:
+      - 127.0.0.1:8888:8888
+    volumes:
+      - s3-data:/data
+      - ./config/s3/identities.json:/etc/seaweedfs/identities.json:ro
+
+  # Creates the bucket and its lifecycle rules, then exits.
+  s3-setup:
+    image: amazon/aws-cli:${AWS_CLI_VERSION}
+    depends_on:
+      - s3
+    environment: *aws-env
+    volumes:
+      - ./config/s3/lifecycle.json:/config/lifecycle.json:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        tries=0
+        until aws s3api list-buckets >/dev/null 2>&1; do
+          tries=$$((tries + 1))
+          if [ "$$tries" -ge 60 ]; then
+            echo "the S3 store didn't start within 60 seconds" >&2
+            exit 1
+          fi
+          sleep 1
+        done
+        aws s3api head-bucket --bucket chronicle-v2 2>/dev/null ||
+          aws s3api create-bucket --bucket chronicle-v2
+        aws s3api put-bucket-lifecycle-configuration --bucket chronicle-v2 \
+          --lifecycle-configuration file:///config/lifecycle.json
+        echo "bucket chronicle-v2 is ready"
+
+  # The AWS CLI for scripts/aws.sh.
+  aws:
+    image: amazon/aws-cli:${AWS_CLI_VERSION}
+    profiles:
+      - tools
+    depends_on:
+      - s3
+    environment: *aws-env
+
+volumes:
+  s3-data:
