@@ -1,0 +1,9 @@
+; Added to the image's rstudio-pm.gcfg on every start. Turns on the Chronicle
+; built into Package Manager, which also needs metrics. chronicle-local.gcfg
+; makes it an agent only.
+
+[Chronicle]
+Enabled = true
+
+[Metrics]
+Enabled = true

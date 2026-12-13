@@ -1,0 +1,16 @@
+; Chronicle reads this file over the configuration Workbench generates for it.
+; It makes Workbench's built-in Chronicle an agent only, sending to the
+; Chronicle server.
+
+[Agent]
+; The department this server belongs to, stored with all of its data.
+Environment = "dept-b"
+
+[Server]
+Enabled = false
+Address = "http://chronicle-server:5252"
+
+[Workbench]
+; 10 seconds, the minimum, so data appears quickly in the demo.
+APIScrapeInterval = 10s
+MetricsScrapeInterval = 10s

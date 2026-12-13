@@ -1,0 +1,11 @@
+; Chronicle reads this file over the configuration Package Manager generates
+; for it. It makes Package Manager's built-in Chronicle an agent only, sending
+; to the Chronicle server.
+
+[Agent]
+; Both departments share this server, so its data has one value for both.
+Environment = "shared"
+
+[Server]
+Enabled = false
+Address = "http://chronicle-server:5252"

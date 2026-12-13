@@ -74,6 +74,88 @@ services:
       timeout: 3s
       retries: 24
 
+  # The products. Each starts through scripts/product-entrypoint.sh, which
+  # applies the files in config/<service>/ and then runs the image's startup.
+  # CONFIG_DIR points the legacy setup at its own files.
+  connect:
+    image: posit/connect:${CONNECT_VERSION}
+    platform: linux/${PRODUCT_ARCH}
+    hostname: connect
+    privileged: true
+    command: ["sh", "/usr/local/bin/product-entrypoint.sh", "connect"]
+    depends_on: &needs-chronicle-server
+      chronicle-server:
+        condition: service_healthy
+    volumes:
+      - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
+      - ${CONFIG_DIR:-./config}/connect:/config:ro
+      - ${CONNECT_LICENSE_FILE}:/etc/rstudio-connect/license.lic:ro
+    ports:
+      - 127.0.0.1:3939:3939
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:3939/__ping__"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  workbench-a:
+    image: posit/workbench:${WORKBENCH_VERSION}
+    platform: linux/${PRODUCT_ARCH}
+    hostname: workbench-a
+    privileged: true
+    # Keeps the image's entrypoint, which creates the login user.
+    command: ["sh", "/usr/local/bin/product-entrypoint.sh", "workbench"]
+    depends_on: *needs-chronicle-server
+    volumes:
+      - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
+      - ${CONFIG_DIR:-./config}/workbench-a:/config:ro
+      - ${WORKBENCH_LICENSE_FILE}:/etc/rstudio-server/license.lic:ro
+    ports:
+      - 127.0.0.1:8787:8787
+    healthcheck: &workbench-health
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:8787/health-check"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  # A second Workbench server, for a second department. Only its Environment
+  # value differs from Workbench A.
+  workbench-b:
+    image: posit/workbench:${WORKBENCH_VERSION}
+    platform: linux/${PRODUCT_ARCH}
+    hostname: workbench-b
+    privileged: true
+    command: ["sh", "/usr/local/bin/product-entrypoint.sh", "workbench"]
+    depends_on: *needs-chronicle-server
+    volumes:
+      - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
+      - ${CONFIG_DIR:-./config}/workbench-b:/config:ro
+      - ${WORKBENCH_LICENSE_FILE}:/etc/rstudio-server/license.lic:ro
+    ports:
+      - 127.0.0.1:8788:8787
+    healthcheck: *workbench-health
+
+  package-manager:
+    image: posit/package-manager:${PACKAGE_MANAGER_VERSION}
+    platform: linux/${PRODUCT_ARCH}
+    hostname: package-manager
+    command: ["sh", "/usr/local/bin/product-entrypoint.sh", "package-manager"]
+    depends_on: *needs-chronicle-server
+    volumes:
+      - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
+      - ${CONFIG_DIR:-./config}/package-manager:/config:ro
+      - ${PACKAGE_MANAGER_LICENSE_FILE}:/etc/rstudio-pm/license.lic:ro
+    ports:
+      - 127.0.0.1:4242:4242
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:4242/__ping__"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
   # The AWS CLI for scripts/aws.sh.
   aws:
     image: amazon/aws-cli:${AWS_CLI_VERSION}
@@ -82,6 +164,8 @@ services:
     depends_on:
       - s3
     environment: *aws-env
+    volumes:
+      - ./.state:/state
 
 volumes:
   s3-data:

@@ -1,0 +1,15 @@
+; Added to the image's rstudio-connect.gcfg on every start. Turns on the
+; Chronicle built into Connect. chronicle-local.gcfg makes it an agent only.
+
+[Metrics]
+; Chronicle scrapes Connect's Prometheus endpoint here.
+PrometheusListen = ":3232"
+
+[OpenTelemetry]
+Enabled = true
+
+[Chronicle]
+Enabled = true
+; Connect 2026.11 and later won't start Chronicle without a storage backend
+; enabled, even though an agent-only Chronicle never uses it.
+LocalStorageEnabled = true
