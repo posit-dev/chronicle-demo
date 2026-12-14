@@ -36,7 +36,7 @@ The default setup, where each product runs its own Chronicle server beside its a
    sh scripts/run-report.sh
    ```
 
-   To open the report's dashboards in Workbench, see [Interactively in Workbench](#interactively-in-workbench).
+   The report says Connect's content datasets aren't found, because no content has been published on Connect. Its content hits and deployments are then empty. To open the report's dashboards in Workbench, see [Interactively in Workbench](#interactively-in-workbench).
 7. Stop everything and remove its data:
 
    ```sh
