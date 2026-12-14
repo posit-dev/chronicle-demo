@@ -111,7 +111,7 @@ On a VM:
    sudo rm -rf /etc/posit-chronicle-agent
    ```
 
-   The agent's configuration file, `/etc/posit-chronicle-agent/posit-chronicle-agent.gcfg`, holds the Connect API key V1 needed, which has the Administrator role. Removing the package can leave the file behind: `apt remove` keeps it, and `dnf remove` keeps a changed copy as a `.rpmsave` file. Revoke the key too. In Connect, sign in as the key's owner, open that user's API keys and delete the one the agent used.
+   The agent's configuration file, `/etc/posit-chronicle-agent/posit-chronicle-agent.gcfg`, holds the Connect API key V1 needed, which has the Administrator role. Removing the package can leave the file behind: `apt remove` keeps it, and `dnf remove` keeps a changed copy as a `.rpmsave` file. Revoke the key too. In Connect, sign in as the key's owner, open that user's API keys and delete the one the agent used. If anything else uses the same key, such as a person or an automation, give it a new key first. This rehearsal shows the risk, because its V1 agent uses the administrator's own key.
 
 2. Add the main README's [Connect settings](../README.md#connect) to `/etc/rstudio-connect/rstudio-connect.gcfg` and `/etc/rstudio-connect/chronicle/chronicle-local.gcfg`, with this server's `Environment` and the V2 server's `Address`. Before Connect 2026.11, set `[Server] Enabled = true`.
 3. Restart Connect with `sudo systemctl restart rstudio-connect`.
@@ -135,7 +135,7 @@ config:
     Enabled: true
 ```
 
-Keep the chart default `prometheus.enabled: true`. Then remove the V1 sidecar: drop `chronicleAgent.enabled: true` and any `chronicle-agent` container under `pod.sidecar`, and upgrade the release. This repo runs only Docker Compose, so these values haven't been run here.
+Keep the chart default `prometheus.enabled: true`. Then remove the V1 sidecar: drop `chronicleAgent.enabled: true` and any `chronicle-agent` container under `pod.sidecar`, and upgrade the release. Revoke the sidecar's Connect API key as on a VM, and delete the Secret or values entry that held it. This repo runs only Docker Compose, so these values haven't been run here.
 
 ### Step 4: Move Workbench A
 
@@ -184,7 +184,7 @@ config:
       otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
 ```
 
-Like Connect's, these values haven't been run here.
+Revoke the sidecar's Workbench admin token with the commands above, run in the Workbench pod, and delete the Secret or values entry that held it. Like Connect's, these values haven't been run here.
 
 ### Step 5: Move Workbench B
 
