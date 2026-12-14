@@ -4,6 +4,47 @@ This repository runs Posit Team, meaning Posit Connect, Posit Workbench and Posi
 
 The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It also shows how you can upgrade from the previous legacy version of Chronicle.
 
+## Quick start
+
+1. Install Docker with Docker Compose 2.24 or later, and give Docker at least 4 GB of memory.
+2. Put a license file for each product in `licenses/`: `connect.lic`, `workbench.lic` and `package-manager.lic`.
+3. Start everything:
+
+   ```sh
+   sh scripts/start.sh
+   ```
+
+   The first start pulls the images and takes several minutes. When it finishes, it prints the URLs and logins.
+4. Sign into Workbench A at http://localhost:8787 and Workbench B at http://localhost:8788 as `demo` with the password `chronicle-demo`. Start an R session on each, and install a package in one of them:
+
+   ```r
+   install.packages("jsonlite")
+   ```
+
+   The package comes from the demo's Package Manager, so Package Manager sends data too.
+5. Wait a minute, then check that data from every product has reached the bucket:
+
+   ```sh
+   sh scripts/check-data.sh
+   ```
+
+   The files are also at http://localhost:8888/buckets/chronicle-v2/.
+6. Curate today's data now, rather than the next day, and write the usage report to `reports/chronicle-usage.json`:
+
+   ```sh
+   sh scripts/refine.sh
+   sh scripts/run-report.sh
+   ```
+
+   To open the report's dashboards in Workbench, see [Interactively in Workbench](#interactively-in-workbench).
+7. Stop everything and remove its data:
+
+   ```sh
+   sh scripts/stop.sh
+   ```
+
+The rest of this README explains each part.
+
 ## The setup
 
 ```
