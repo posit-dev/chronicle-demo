@@ -59,13 +59,14 @@ release_month() {
 }
 
 # Connect before 2026.11 stops a Chronicle that runs as an agent only, so its
-# chronicle-local.gcfg needs [Server] Enabled = true (see README.md). Warns when
+# chronicle-local.gcfg needs [Server] Enabled = true (see README.md). Exits when
 # CONNECT_VERSION is older and Connect's config still turns the server off.
 check_connect_config() {
   if [ "$(release_month "$CONNECT_VERSION")" -lt 202611 ] &&
     grep -q '^Enabled = false' "$repo_root/config/connect/chronicle-local.gcfg"; then
-    echo "warning: Connect $CONNECT_VERSION stops Chronicle when [Server] Enabled = false." >&2
-    echo "         Set Enabled = true in config/connect/chronicle-local.gcfg (see README.md)." >&2
+    echo "error: Connect $CONNECT_VERSION stops Chronicle when [Server] Enabled = false." >&2
+    echo "       Set Enabled = true in config/connect/chronicle-local.gcfg (see README.md)." >&2
+    exit 1
   fi
 }
 

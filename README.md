@@ -44,8 +44,10 @@ Every version lives in [.env](.env):
 Edit `.env`, or override a value for one run:
 
 ```sh
-CONNECT_VERSION=2026.09.0 sh scripts/start.sh
+WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh
 ```
+
+For Connect before 2026.11, first make the change in [Connect before 2026.11](#connect-before-202611). `scripts/start.sh` stops with an error until you do.
 
 Each product release bundles a particular Chronicle version, and that version is the agent's. The server's version is whatever `CHRONICLE_SERVER_VERSION` sets. For the defaults:
 
@@ -214,7 +216,7 @@ The scrape intervals are shortened to 10 seconds, the minimum, so data appears q
 
 Connect releases before 2026.11 stop a Chronicle that runs as an agent only. Connect waits 10 seconds for a socket that Chronicle creates only when its server runs, then stops Chronicle and logs "Failed to start Chronicle: Chronicle failed to become ready: timeout waiting for Chronicle socket". Connect itself keeps running, so the only sign is in its log.
 
-On those releases, set `Enabled = true` under `[Server]` and keep `Address`. Chronicle then runs an idle local server that creates the socket, and the agent still sends everything to `Address`. `scripts/start.sh` warns when `CONNECT_VERSION` needs this.
+On those releases, set `Enabled = true` under `[Server]` and keep `Address`. Chronicle then runs an idle local server that creates the socket, and the agent still sends everything to `Address`. `scripts/start.sh` stops with an error when `CONNECT_VERSION` needs this and the file still has `Enabled = false`.
 
 | Connect | Bundled Chronicle | `[Server] Enabled` |
 |---|---|---|
