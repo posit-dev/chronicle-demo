@@ -149,8 +149,6 @@ CHRONICLE_S3STORAGE_ENDPOINT=http://s3:8333
 
 The server keeps one thing on its own disk: its server ID, in `/var/lib/posit-chronicle`. The demo keeps that directory on a named volume. Without persistent storage there, each restart gets a new server ID and loses up to the current hour of data. Any persistent volume writable by user and group 1000, which the image runs as, works, such as a network file system on a container platform.
 
-The agents do not queue data or resend it after a failed send. Data an agent collects while the server is down or unreachable is lost, so keep restarts short and alert on the server's health. The agent has no setting that changes this.
-
 The product hosts need only network access to the server's port. They never get bucket credentials. Only the server and whoever runs the usage report need access to the bucket.
 
 The demo's agents send over plain HTTP. If a load balancer in front of the server terminates TLS, set `Address` to the load balancer's `https://` URL. The agent skips verifying the server's certificate unless `chronicle-local.gcfg` sets `SkipTLSVerify = false` under `[Server]`, so set that once the product hosts trust the certificate. The demo does not test TLS.
