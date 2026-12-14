@@ -90,3 +90,5 @@ The legacy scripts set two variables before sourcing `lib.sh`:
 Commit messages follow `type(scope): lowercase summary`, for example `fix(migrate-step): ...` or `docs(legacy): ...`.
 
 The READMEs state tested facts, with the versions they were tested on. When a change affects a setting or a version boundary, update the matching README section and its version table.
+
+The READMEs follow the Posit documentation style guide: no contractions, serial commas, no possessives on product names, the long product name (such as Posit Connect) on first mention, and acronyms spelled out on first use unless the guide excepts them.
