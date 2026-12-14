@@ -172,6 +172,29 @@ services:
     volumes:
       - ./.state:/state
 
+  # R for scripts/run-report.sh, with the read-only report identity. The usage
+  # report needs only R and read access to the bucket. AWS_ENDPOINT_URL is
+  # needed only for the local S3 stand-in.
+  report:
+    image: rocker/r-ver:${R_VERSION}
+    platform: linux/${PRODUCT_ARCH}
+    profiles:
+      - tools
+    depends_on:
+      - s3
+    environment:
+      AWS_ENDPOINT_URL: http://s3:8333
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${S3_REPORTS_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_REPORTS_SECRET_KEY}
+      CHRONICLE_REPORTS_VERSION: ${CHRONICLE_REPORTS_VERSION}
+    volumes:
+      - ./scripts:/scripts:ro
+      - ./reports:/reports
+      # Keeps installed R packages between runs.
+      - report-library:/usr/local/lib/R/site-library
+
 volumes:
   s3-data:
   chronicle-server-state:
+  report-library:
