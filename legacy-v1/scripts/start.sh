@@ -9,6 +9,7 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 COMPOSE_FILE=$repo_root/compose.yaml:$repo_root/legacy-v1/compose.yaml
 CONFIG_DIR=$repo_root/legacy-v1/state
 export COMPOSE_FILE CONFIG_DIR
+# shellcheck source=scripts/lib.sh
 . "$repo_root/scripts/lib.sh"
 
 check_licenses

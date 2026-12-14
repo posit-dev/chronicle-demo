@@ -12,6 +12,8 @@ set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 COMPOSE_FILE=$repo_root/compose.yaml:$repo_root/legacy-v1/compose.yaml
+export COMPOSE_FILE
+# shellcheck source=scripts/lib.sh
 . "$repo_root/scripts/lib.sh"
 
 fail() {

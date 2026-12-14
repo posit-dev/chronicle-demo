@@ -18,6 +18,7 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)
 COMPOSE_FILE=$repo_root/compose.yaml:$repo_root/legacy-v1/compose.yaml
 CONFIG_DIR=$repo_root/legacy-v1/state
 export COMPOSE_FILE CONFIG_DIR
+# shellcheck source=scripts/lib.sh
 . "$repo_root/scripts/lib.sh"
 state=$CONFIG_DIR
 scripts=$repo_root/scripts
@@ -33,6 +34,8 @@ startup_error='Chronicle exited with error|Failed to start Chronicle'
 
 # Prints one inventory row for a service, from commands a real host would run.
 inventory_row() {
+  # The script runs inside the container, so its variables expand there.
+  # shellcheck disable=SC2016
   compose exec -T "$1" sh -c '
     case $1 in
       connect)
@@ -73,7 +76,8 @@ v2_server() {
   sh "$scripts/check-server.sh"
   echo "==> Checking that every host still sends to the V1 server"
   for host in connect workbench-a workbench-b; do
-    sh "$repo_root/legacy-v1/scripts/check-v1.sh" --host "$host" | tail -n 1
+    out=$(sh "$repo_root/legacy-v1/scripts/check-v1.sh" --host "$host") || exit 1
+    printf '%s\n' "$out" | tail -n 1
   done
 }
 
@@ -118,6 +122,8 @@ $(compose exec -T "$service" sh -c "tail -n +$((before + 1)) $log 2>/dev/null")"
 move_host() {
   service=$1
   echo "==> Removing the V1 agent from $service"
+  # The script runs inside the container, so its variables expand there.
+  # shellcheck disable=SC2016
   compose exec -T "$service" sh -c '
     if dpkg-query -W -f="\${Status}" posit-chronicle-agent 2>/dev/null | grep -q "ok installed"; then
       apt-get remove -y posit-chronicle-agent >/dev/null
@@ -139,6 +145,8 @@ check() {
 retire_v1() {
   echo "==> Checking that no V1 agent remains"
   for service in connect workbench-a workbench-b; do
+    # The script runs inside the container, so its variables expand there.
+    # shellcheck disable=SC2016
     compose exec -T "$service" sh -c '
       ! pgrep chronicle-agent >/dev/null &&
         ! dpkg-query -W -f="\${Status}" posit-chronicle-agent 2>/dev/null | grep -q "ok installed"' ||
