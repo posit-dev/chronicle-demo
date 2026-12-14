@@ -61,7 +61,7 @@ For each real production server, collect:
 - Whether a V1 agent is installed: `systemctl status chronicle-agent` on a VM, or a `chronicle-agent` sidecar on Kubernetes.
 - The host name, which must be different on every server.
 - The network path to the new server's address and port, and whether the network is IPv4, IPv6-only or dual-stack.
-- The department the server belongs to, and whether it is public. The script can't show these.
+- The department the server belongs to, and whether it serves public, anonymous visitors. A public server can use its own `Environment` value, so its usage stays apart from the department's internal use. The script can't show these.
 
 Confirm that Connect and Workbench are 2026.06 or later and Package Manager is 2026.09 or later, and that the Workbench license includes the Monitoring feature. Choose each server's `Environment` value now. This rehearsal uses `dept-a` for Connect and Workbench A, `dept-b` for Workbench B and `shared` for Package Manager.
 

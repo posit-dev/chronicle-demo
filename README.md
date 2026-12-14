@@ -2,7 +2,7 @@
 
 This repository runs Posit Team, meaning Posit Connect, Posit Workbench and Posit Package Manager, on Docker Compose, with Chronicle collecting usage data from all of them. It shows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html): the Chronicle agent built into each product sends its data to one Chronicle server, which stores it in S3.
 
-The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It also shows how you can upgrade from the previous legacy version of Chronicle.
+The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It also shows how to move off the legacy, separately installed Chronicle.
 
 ## Quick start
 
@@ -149,9 +149,13 @@ CHRONICLE_S3STORAGE_ENDPOINT=http://s3:8333
 
 The server keeps one thing on its own disk: its server ID, in `/var/lib/posit-chronicle`. The demo keeps that directory on a named volume. Without persistent storage there, each restart gets a new server ID and loses up to the current hour of data. Any persistent volume writable by user and group 1000, which the image runs as, works, such as a network file system on a container platform.
 
+The agents do not queue data or resend it after a failed send. Data an agent collects while the server is down or unreachable is lost, so keep restarts short and alert on the server's health.
+
 The product hosts need only network access to the server's port. They never get bucket credentials. Only the server and whoever runs the usage report need access to the bucket.
 
-A separate server runs a Chronicle version you choose, apart from product releases. Some features depend only on the server's version, such as content types on Connect content hits (1.7.0) and the S3 encryption settings (1.9.0).
+The demo's agents send over plain HTTP. If a load balancer in front of the server terminates TLS, set `Address` to the load balancer's `https://` URL. The agent skips verifying the server's certificate unless `chronicle-local.gcfg` sets `SkipTLSVerify = false` under `[Server]`, so set that once the product hosts trust the certificate. The demo does not test TLS.
+
+A separate server runs a Chronicle version you choose, apart from product releases. Some features depend only on the server's version, such as the S3 encryption settings (1.9.0). Content types on Connect content hits need a 1.7.0 or later server and a Connect release that includes the content type in its hit events, as Connect 2026.11.1 does.
 
 The same image runs on any container platform, and the `posit-chronicle` Helm chart (0.6.0 and later) deploys it on Kubernetes. If your hosts can't pull from `ghcr.io`, mirror the image into a private registry.
 
@@ -164,13 +168,15 @@ The server can equally run on one of the product hosts, as the [public docs](htt
 Listen = ":5252"
 ```
 
+That server also needs S3 storage settings, which this README shows only as the separate server's environment variables. The demo does not run this layout.
+
 ## Storage
 
 The demo uses [SeaweedFS](https://github.com/seaweedfs/seaweedfs) as its S3-compatible store. A one-shot container, `s3-setup`, creates the bucket and its lifecycle rules.
 
 ### Bucket settings for Amazon S3
 
-We set this up as a new, empty bucket that no other service uses. Block public access and use default encryption. Don't use object lock, because it can't be turned off later, and Chronicle deletes and rewrites files as it compacts data. Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
+Use a new, empty bucket that no other service uses. Block public access and use default encryption. Don't use object lock, because it can't be turned off later, and Chronicle deletes and rewrites files as it compacts data. Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
 
 Use lifecycle rules by prefix, because Chronicle's own retention settings apply only to local storage. On S3, the bucket's rules decide what's kept. [config/s3/lifecycle.json](config/s3/lifecycle.json) has the demo's rules:
 
@@ -358,7 +364,7 @@ The JSON export needs only R and read access to the bucket, not a Posit product 
 sh scripts/run-report.sh
 ```
 
-This runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs pak, chronicle.reports and its dependencies. Later runs take a few seconds, even after `scripts/stop.sh`.
+This runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs pak, chronicle.reports and its dependencies. Later runs take a few seconds, because `scripts/stop.sh` keeps the installed packages. The report still needs the setup running.
 
 On any machine with R 4.2 or later and the AWS credentials of a read-only identity, run the same script:
 
