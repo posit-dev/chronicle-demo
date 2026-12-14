@@ -53,9 +53,10 @@ sh "$aws_sh" s3api put-object --bucket "$bucket" --key "$key" --if-match "$etag"
   fail "put-object --if-match with the current ETag $etag"
 echo "ok: write with the current ETag succeeds"
 
-rules=$(sh "$aws_sh" s3api get-bucket-lifecycle-configuration --bucket "$bucket" \
-  --query 'Rules[].[Filter.Prefix,Expiration.Days]' --output text | tr '\t' ' ' | sort | tr '\n' ' ') ||
+raw=$(sh "$aws_sh" s3api get-bucket-lifecycle-configuration --bucket "$bucket" \
+  --query 'Rules[].[Filter.Prefix,Expiration.Days]' --output text) ||
   fail "get-bucket-lifecycle-configuration"
+rules=$(printf '%s\n' "$raw" | tr '\t' ' ' | sort | tr '\n' ' ')
 expected='curated/ 400 daily/ 400 hourly/ 7 private/ 7 '
 [ "$rules" = "$expected" ] || fail "expected lifecycle rules $expected, found $rules"
 echo "ok: the bucket's lifecycle rules match config/s3/lifecycle.json"
