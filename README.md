@@ -290,14 +290,14 @@ Servers that send to one Chronicle server need distinct host names, because the 
 
 Within a minute of starting, the agents' data reaches the bucket.
 
-- `sh scripts/check-data.sh` copies `private/` from the bucket and prints the metrics, hosts and `Environment` values it finds. It passes once data has arrived from all three products, from both Workbench servers and for all three `Environment` values. Package Manager's data and the `shared` value appear after the first package install.
+- `sh scripts/check-data.sh` copies `private/` and `hourly/` from the bucket and prints the metrics, hosts and `Environment` values it finds. It passes once data has arrived from all three products, from both Workbench servers and for all three `Environment` values. Package Manager's data and the `shared` value appear after the first package install.
 - `sh scripts/check-data.sh --host workbench-b --env dept-b --metric pwb_` checks one host's data.
 - `sh scripts/check-server.sh` runs `chronicle status` in the server, which shows its storage and the hosts sending to it.
 
-The server compacts data into `hourly/` within the hour. It aggregates a day into `daily/` and `curated/`, where the reports read it, about 30 hours after the day starts (UTC). To do that now for today's data:
+The server compacts each hour's data into `hourly/` a few minutes after the hour ends. It aggregates a day into `daily/` and `curated/`, where the reports read it, about 30 hours after the day starts (UTC). To do that now for today's data:
 
 ```sh
-sh scripts/refine.sh              # today (UTC)
+sh scripts/refine.sh              # today (UTC), including the current hour
 sh scripts/refine.sh 2026-12-14   # a given day
 ```
 
