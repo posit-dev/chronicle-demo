@@ -104,9 +104,13 @@ services:
     platform: linux/${PRODUCT_ARCH}
     hostname: workbench-a
     privileged: true
-    # Keeps the image's entrypoint, which creates the login user.
+    # Keeps the image's entrypoint, which creates the login user from PWB_TESTUSER.
     command: ["sh", "/usr/local/bin/product-entrypoint.sh", "workbench"]
     depends_on: *needs-chronicle-server
+    environment: &workbench-user
+      PWB_TESTUSER: ${DEMO_USER}
+      PWB_TESTUSER_PASSWD: ${DEMO_PASSWORD}
+      PWB_TESTUSER_UID: "10000"
     volumes:
       - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
       - ${CONFIG_DIR:-./config}/workbench-a:/config:ro
@@ -129,6 +133,7 @@ services:
     privileged: true
     command: ["sh", "/usr/local/bin/product-entrypoint.sh", "workbench"]
     depends_on: *needs-chronicle-server
+    environment: *workbench-user
     volumes:
       - ./scripts/product-entrypoint.sh:/usr/local/bin/product-entrypoint.sh:ro
       - ${CONFIG_DIR:-./config}/workbench-b:/config:ro
