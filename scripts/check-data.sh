@@ -11,9 +11,10 @@
 #     Passes when at least one row from that host, for a metric starting with
 #     that prefix, has that Environment value. Rows from other hosts don't count.
 #
-# It copies private/ and hourly/ to .state/check-data/ with one sync and reads
-# the files there. Files under both are uncompressed CSV. Refinement moves an
-# hour's files from private/ to hourly/, so the check reads both.
+# It copies private/ and hourly/ to .state/check-data/ with one sync, as the
+# read-only report identity, and reads the files there. Files under both are
+# uncompressed CSV. Refinement moves an hour's files from private/ to hourly/,
+# so the check reads both.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -43,7 +44,7 @@ if [ -n "$want_host$want_env$want_metric" ] && { [ -z "$want_host" ] || [ -z "$w
 fi
 
 mkdir -p "$data_dir/private" "$data_dir/hourly"
-sh "$repo_root/scripts/aws.sh" s3 sync --delete --only-show-errors \
+sh "$repo_root/scripts/aws.sh" --as reports s3 sync --delete --only-show-errors \
   --exclude '*' --include 'private/*' --include 'hourly/*' s3://chronicle-v2/ /state/check-data/
 
 # Prints one "<metric> <host> <environment>" line for each distinct combination
