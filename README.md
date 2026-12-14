@@ -210,6 +210,21 @@ MetricsScrapeInterval = 10s
 
 The scrape intervals are shortened to 10 seconds, the minimum, so data appears quickly in the demo. Leave them out in production.
 
+#### Connect before 2026.11
+
+Connect releases before 2026.11 stop a Chronicle that runs as an agent only. Connect waits 10 seconds for a socket that Chronicle creates only when its server runs, then stops Chronicle and logs "Failed to start Chronicle: Chronicle failed to become ready: timeout waiting for Chronicle socket". Connect itself keeps running, so the only sign is in its log.
+
+On those releases, set `Enabled = true` under `[Server]` and keep `Address`. Chronicle then runs an idle local server that creates the socket, and the agent still sends everything to `Address`. `scripts/start.sh` warns when `CONNECT_VERSION` needs this.
+
+| Connect | Bundled Chronicle | `[Server] Enabled` |
+|---|---|---|
+| 2026.06.0 to 2026.08.1 | 2026.06.1 | `true` |
+| 2026.09.0 | 1.2.4 | `true` |
+| 2026.10.0 | 1.3.0 | `true` |
+| 2026.11.0 and later | 1.6.0 and later | `false` |
+
+`Enabled = true` also works on 2026.11 and later, so one setting can cover a mix of Connect releases. Both settings were tested on 2026.06.1, 2026.07.0, 2026.08.1, 2026.09.0, 2026.10.0 and 2026.11.0.
+
 ### Workbench
 
 [config/workbench-a/additions.conf](config/workbench-a/additions.conf), added to `/etc/rstudio/rserver.conf`:

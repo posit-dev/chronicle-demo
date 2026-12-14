@@ -8,6 +8,7 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 . "$repo_root/scripts/lib.sh"
 
 check_licenses
+check_connect_config
 sh "$repo_root/scripts/stop.sh"
 mkdir -p "$repo_root/.state"
 

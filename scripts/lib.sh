@@ -52,6 +52,23 @@ check_licenses() {
   fi
 }
 
+# release_month <version>: prints a product release such as 2026.09.0 as 202609,
+# for comparing releases.
+release_month() {
+  printf '%s\n' "$1" | awk -F. '{ printf "%d%02d\n", $1, $2 }'
+}
+
+# Connect before 2026.11 stops a Chronicle that runs as an agent only, so its
+# chronicle-local.gcfg needs [Server] Enabled = true (see README.md). Warns when
+# CONNECT_VERSION is older and Connect's config still turns the server off.
+check_connect_config() {
+  if [ "$(release_month "$CONNECT_VERSION")" -lt 202611 ] &&
+    grep -q '^Enabled = false' "$repo_root/config/connect/chronicle-local.gcfg"; then
+    echo "warning: Connect $CONNECT_VERSION stops Chronicle when [Server] Enabled = false." >&2
+    echo "         Set Enabled = true in config/connect/chronicle-local.gcfg (see README.md)." >&2
+  fi
+}
+
 compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
   export PRODUCT_ARCH COMPOSE_FILE

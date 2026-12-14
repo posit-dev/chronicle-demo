@@ -30,7 +30,7 @@ fail() {
 
 # Lines in a product's logs that mean its Chronicle didn't start. The product
 # itself keeps running, so its healthcheck doesn't show this.
-startup_error='Chronicle exited with error|Failed to start Chronicle'
+startup_error='Chronicle exited with error|Failed to start Chronicle|failed to run collector'
 
 # Prints one inventory row for a service, from commands a real host would run.
 inventory_row() {
@@ -132,7 +132,23 @@ move_host() {
   echo "==> Turning on the built-in Chronicle in $service"
   cp "$repo_root/config/$service/"* "$state/$service/"
   rm -f "$state/$service/v1-agent.gcfg"
+  if [ "$service" = connect ]; then
+    connect_workaround
+  fi
   restart "$service"
+}
+
+# Connect before 2026.11 waits for a socket that Chronicle creates only when its
+# server runs, and stops Chronicle when it doesn't appear. On those releases,
+# chronicle-local.gcfg turns the server on. It stays idle, and the agent still
+# sends everything to Address.
+connect_workaround() {
+  version=$(compose exec -T connect /opt/rstudio-connect/bin/connect --version 2>&1 | sed -n 's/^Version: //p')
+  if [ "$(release_month "$version")" -lt 202611 ]; then
+    sed -i.bak 's/^Enabled = false$/Enabled = true/' "$state/connect/chronicle-local.gcfg"
+    rm -f "$state/connect/chronicle-local.gcfg.bak"
+    echo "    Connect $version is older than 2026.11, so chronicle-local.gcfg sets [Server] Enabled = true"
+  fi
 }
 
 check() {
