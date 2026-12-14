@@ -102,13 +102,16 @@ sh scripts/check-data.sh --host connect --env dept-a --metric connect_
 
 On a VM:
 
-1. Stop and remove the V1 agent:
+1. Stop and remove the V1 agent, with its configuration file:
 
    ```sh
    sudo systemctl stop chronicle-agent
    sudo systemctl disable chronicle-agent
-   sudo dnf remove posit-chronicle-agent    # or: sudo apt remove posit-chronicle-agent
+   sudo dnf remove posit-chronicle-agent    # or: sudo apt purge posit-chronicle-agent
+   sudo rm -rf /etc/posit-chronicle-agent
    ```
+
+   The agent's configuration file, `/etc/posit-chronicle-agent/posit-chronicle-agent.gcfg`, holds the Connect API key V1 needed, which has the Administrator role. Removing the package can leave the file behind: `apt remove` keeps it, and `dnf remove` keeps a changed copy as a `.rpmsave` file. Revoke the key too. In Connect, sign in as the key's owner, open that user's API keys and delete the one the agent used.
 
 2. Add the main README's [Connect settings](../README.md#connect) to `/etc/rstudio-connect/rstudio-connect.gcfg` and `/etc/rstudio-connect/chronicle/chronicle-local.gcfg`, with this server's `Environment` and the V2 server's `Address`. Before Connect 2026.11, set `[Server] Enabled = true`.
 3. Restart Connect with `sudo systemctl restart rstudio-connect`.
@@ -149,7 +152,14 @@ sh scripts/check-data.sh --host workbench-a --env dept-a --metric pwb_
 sh legacy-v1/scripts/check-v1.sh --host workbench-b
 ```
 
-On a VM, remove the V1 agent as for Connect, add the main README's [Workbench settings](../README.md#workbench) to `/etc/rstudio/rserver.conf` and `/etc/rstudio/chronicle-local.gcfg`, and restart with `sudo systemctl restart rstudio-server`. Keep the `LogOTLPEndpoint` line in `chronicle-local.gcfg`. Without it, Workbench before 2026.11 gives its Chronicle an address it can't listen on, and no Workbench data reaches the server ([main README](../README.md#session-events-and-logotlpendpoint)). Chronicle runs on the Workbench server nodes, so every node needs these settings.
+On a VM, remove the V1 agent and its configuration file as for Connect, then revoke the Workbench admin token V1 needed. List the admin tokens to find its name, which in this setup is `Posit Chronicle Agent`:
+
+```sh
+sudo rstudio-server list-api-tokens --type admin
+sudo rstudio-server revoke-api-token 'Posit Chronicle Agent'
+```
+
+Then add the main README's [Workbench settings](../README.md#workbench) to `/etc/rstudio/rserver.conf` and `/etc/rstudio/chronicle-local.gcfg`, and restart with `sudo systemctl restart rstudio-server`. Keep the `LogOTLPEndpoint` line in `chronicle-local.gcfg`. Without it, Workbench before 2026.11 gives its Chronicle an address it can't listen on, and no Workbench data reaches the server ([main README](../README.md#session-events-and-logotlpendpoint)). Chronicle runs on the Workbench server nodes, so every node needs these settings.
 
 On Kubernetes, use chart `rstudio-workbench` 0.22.0 or later, remove the V1 sidecar as for Connect, and add:
 
@@ -219,7 +229,7 @@ sh legacy-v1/scripts/migrate-step.sh retire-v1
 
 The script confirms that no V1 agent process or package remains, then stops and removes the V1 server. Its data stays in the `chronicle-v1-data` volume. Remove that with `sh scripts/stop.sh`, which removes everything.
 
-On real servers, wait until the first hosts have sent to V2 for a few weeks. Confirm that no V1 agent packages or sidecars remain, then decide what to do with V1's storage. Nothing reads it after this. If the V1 bucket has object lock, deleting it may be blocked until the lock periods end.
+On real servers, wait until the first hosts have sent to V2 for a few weeks. Confirm that no V1 agent packages, configuration files or sidecars remain, and that the Connect API keys and Workbench tokens V1 used are revoked. Then decide what to do with V1's storage. Nothing reads it after this. If the V1 bucket has object lock, deleting it may be blocked until the lock periods end.
 
 ### Other things to know
 
