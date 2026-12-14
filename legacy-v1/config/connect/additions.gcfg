@@ -1,0 +1,9 @@
+; Legacy V1 setup. Added to the image's rstudio-connect.gcfg on every start.
+; Connect's built-in Chronicle is off. The separately installed V1 agent
+; scrapes Connect's API and its Prometheus endpoint on port 3232.
+
+[Metrics]
+PrometheusListen = ":3232"
+
+[Chronicle]
+Enabled = false

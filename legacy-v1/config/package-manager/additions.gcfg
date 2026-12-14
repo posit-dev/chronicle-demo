@@ -1,0 +1,6 @@
+; Legacy V1 setup. Added to the image's rstudio-pm.gcfg on every start.
+; The V1 agent doesn't support Package Manager, so it sends nothing. Its
+; built-in Chronicle stays off until the migration turns it on.
+
+[Chronicle]
+Enabled = false

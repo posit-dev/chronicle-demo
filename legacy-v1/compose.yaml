@@ -1,0 +1,48 @@
+# The legacy V1 setup, layered over ../compose.yaml by legacy-v1/scripts/start.sh.
+# It adds the V1 Chronicle server, runs the products on the V1_* versions with
+# their built-in Chronicle off, and installs the V1 agent in Connect and both
+# Workbench servers. The S3 stand-in and the V2 server stay stopped until the
+# migration starts them. Needs Docker Compose 2.24 or later for !reset.
+
+x-v1-agent: &v1-agent
+  INSTALL_V1_AGENT: "1"
+  V1_CHRONICLE_VERSION: ${V1_CHRONICLE_VERSION}
+
+services:
+  # The V1 server stores data on a local volume. It has no setting for a
+  # custom S3 endpoint, so it can't use the local S3 stand-in.
+  chronicle-v1-server:
+    image: ghcr.io/rstudio/chronicle:${V1_CHRONICLE_VERSION}
+    hostname: chronicle-v1-server
+    volumes:
+      # The data directory is under this one. Mounting the parent keeps the
+      # image's ownership, so the server, which runs as uid 1000, can write.
+      - chronicle-v1-data:/var/lib/posit-chronicle
+    # The V1 server answers 404 on /, so its health check uses /metrics.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5252/metrics"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+  connect:
+    image: posit/connect:${V1_CONNECT_VERSION}
+    depends_on: !reset []
+    environment: *v1-agent
+
+  workbench-a:
+    image: posit/workbench:${V1_WORKBENCH_VERSION}
+    depends_on: !reset []
+    environment: *v1-agent
+
+  workbench-b:
+    image: posit/workbench:${V1_WORKBENCH_VERSION}
+    depends_on: !reset []
+    environment: *v1-agent
+
+  package-manager:
+    image: posit/package-manager:${V1_PACKAGE_MANAGER_VERSION}
+    depends_on: !reset []
+
+volumes:
+  chronicle-v1-data:
