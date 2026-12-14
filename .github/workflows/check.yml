@@ -1,0 +1,44 @@
+# Lints the scripts and validates the Compose and JSON files. Starting either
+# setup needs product licenses, so this doesn't start any containers.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck --version
+      # -s sh because scripts/lib.sh has no shebang, and -x follows its sources.
+      - run: shellcheck -s sh -x scripts/*.sh legacy-v1/scripts/*.sh
+
+  validate:
+    runs-on: ubuntu-latest
+    # docker compose config doesn't check that bind-mounted files exist, so any
+    # license paths work here.
+    env:
+      CONNECT_LICENSE_FILE: /licenses/connect.lic
+      WORKBENCH_LICENSE_FILE: /licenses/workbench.lic
+      PACKAGE_MANAGER_LICENSE_FILE: /licenses/package-manager.lic
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose version
+      - name: Validate the main setup's Compose file
+        run: sh scripts/compose.sh config --quiet
+      - name: Validate the legacy setup's Compose files
+        env:
+          COMPOSE_FILE: ${{ github.workspace }}/compose.yaml:${{ github.workspace }}/legacy-v1/compose.yaml
+          CONFIG_DIR: ${{ github.workspace }}/legacy-v1/state
+        run: sh scripts/compose.sh config --quiet
+      - name: Validate the JSON files
+        run: |
+          for file in config/s3/*.json; do
+            jq empty "$file"
+          done

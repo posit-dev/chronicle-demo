@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 A Docker Compose demo of Posit Team (Connect, two Workbench servers, Package Manager) where each product's built-in Chronicle agent sends to one separate Chronicle server, which stores data in a SeaweedFS bucket standing in for S3. A second, legacy setup in `legacy-v1/` runs the separately installed V1 Chronicle server and agent, and rehearses moving off them step by step. [README.md](README.md) and [legacy-v1/README.md](legacy-v1/README.md) are the user-facing documentation, and they record which product and Chronicle versions each setting was tested on.
 
-There is no build and no test suite. The scripts are POSIX sh, run as `sh scripts/<name>.sh`, and need only Docker with Compose 2.24 or later. Starting either setup needs the license files in `licenses/` (see [licenses/README.md](licenses/README.md)).
+There is no build and no test suite, only the lint and file checks in CI. The scripts are POSIX sh, run as `sh scripts/<name>.sh`, and need only Docker with Compose 2.24 or later. Starting either setup needs the license files in `licenses/` (see [licenses/README.md](licenses/README.md)).
 
 ## Commands
 
@@ -17,6 +17,8 @@ shellcheck -s sh -x scripts/*.sh legacy-v1/scripts/*.sh
 ```
 
 `-s sh` is needed because `scripts/lib.sh` has no shebang, so plain `shellcheck` fails with SC2148. `-x` follows the `. lib.sh` sources.
+
+The GitHub Actions workflow in `.github/workflows/check.yml` runs this lint on every push to `main` and every pull request. It also runs `docker compose config` on the main and legacy Compose files and checks the JSON in `config/s3/`. It starts no containers, because that needs the product licenses.
 
 ### Main setup
 
