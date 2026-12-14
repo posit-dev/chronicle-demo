@@ -151,7 +151,7 @@ The server keeps one thing on its own disk: its server identifier (ID), in `/var
 
 The product hosts need only network access to the port of the server. They never get bucket credentials. Only the server and whoever runs the usage report need access to the bucket.
 
-The agents in the demo send over plain HTTP. If a load balancer in front of the server terminates TLS, set `Address` to the `https://` URL of the load balancer. The agent skips verifying the certificate of the server unless `chronicle-local.gcfg` sets `SkipTLSVerify = false` under `[Server]`. Set that once the product hosts trust the certificate. The demo does not test TLS.
+The agents in the demo send over plain HTTP. If a load balancer in front of the server terminates TLS, set `Address` to the `https://` URL of the load balancer. The agent skips verifying the certificate of the server unless `chronicle-local.gcfg` sets `SkipTLSVerify = false` under `[Server]`. Set that once the product hosts trust the certificate. Every bundled Chronicle version since 2026.06.1 recognizes the key, so it is safe on older product releases. The demo does not test TLS connections.
 
 A separate server runs a Chronicle version you choose, apart from product releases. Some features depend only on the version of the server, such as the S3 encryption settings (1.9.0). Content types on Connect content hits need a 1.7.0 or later server and a Connect release that includes the content type in its hit events, as Connect 2026.11.1 does.
 
@@ -327,7 +327,7 @@ The `chronicle-local.gcfg` file goes in `/etc/rstudio-pm/chronicle/`, with `Envi
 
 ### Settings to leave out
 
-Chronicle stops at startup on a configuration key it does not recognize. Use `[Server] Enabled` and `Address`, which every bundled version since 2026.06 recognizes.
+Chronicle stops at startup on a configuration key it does not recognize. Use `[Server] Enabled`, `Address`, and `SkipTLSVerify`, which every bundled version since 2026.06 recognizes. Tests of `SkipTLSVerify` covered the Chronicle bundled in Workbench 2026.06.0 (2026.06.1) and Package Manager 2026.09.0 (1.2.0).
 
 Leave `ProductID` out. Products before 2026.11 bundle a Chronicle that does not recognize it. On 2026.11 and later, check whether the product already writes one into the configuration it generates: `/etc/rstudio-connect/chronicle/` for Connect, and `/var/lib/rstudio-server/` for Workbench.
 
