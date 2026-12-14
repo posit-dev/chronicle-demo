@@ -19,15 +19,18 @@ json_field() {
   sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
 }
 
+# The password as a JSON string body, with backslashes and quotes escaped.
+password=$(printf '%s' "$DEMO_PASSWORD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+
 echo "==> Creating the Connect administrator"
 curl -fsS -o /dev/null -X POST -H 'Content-Type: application/json' \
-  -d "{\"username\":\"admin\",\"password\":\"$DEMO_PASSWORD\",\"user_must_set_password\":false,\"email\":\"admin@example.com\",\"first_name\":\"Demo\",\"last_name\":\"Admin\"}" \
+  -d "{\"username\":\"admin\",\"password\":\"$password\",\"user_must_set_password\":false,\"email\":\"admin@example.com\",\"first_name\":\"Demo\",\"last_name\":\"Admin\"}" \
   "$connect/__api__/v1/users"
 
 # Signing in sets a session cookie and an RSC-XSRF cookie, which later requests
 # send back in the X-RSC-XSRF header.
 curl -fsS -o /dev/null -c "$jar" -b "$jar" -X POST -H 'Content-Type: application/json' \
-  -d "{\"username\":\"admin\",\"password\":\"$DEMO_PASSWORD\"}" \
+  -d "{\"username\":\"admin\",\"password\":\"$password\"}" \
   "$connect/__login__"
 xsrf=$(awk '$6 == "RSC-XSRF" { print $7 }' "$jar")
 
