@@ -119,13 +119,19 @@ The server can equally run on one of the product hosts, as the [public docs](htt
 Listen = ":5252"
 ```
 
+## Storage
+
+The demo uses [SeaweedFS](https://github.com/seaweedfs/seaweedfs) as its S3-compatible store. A one-shot container, `s3-setup`, creates the bucket and its lifecycle rules.
+
 ### Bucket settings for Amazon S3
 
-We set this up as a new, empty bucket that no other service uses. Block public access and use default encryption. No object lock- it can't be turned off later, and Chronicle deletes and rewrites files as it compacts data. Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
+We set this up as a new, empty bucket that no other service uses. Block public access and use default encryption. Don't use object lock, because it can't be turned off later, and Chronicle deletes and rewrites files as it compacts data. Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
 
-Lifecycle rules by prefix, because Chronicle's own retention settings apply only to local storage. On S3, the bucket's rules decide what's kept. [config/s3/lifecycle.json](config/s3/lifecycle.json) has the demo's rules:
-  - `hourly/` and `private/`: 7 days.
-  - `daily/` and `curated/`: 400 days, about 13 months. The usage report reads daily data for content deployments across 12 months. Keep data longer if you need older numbers.
+Use lifecycle rules by prefix, because Chronicle's own retention settings apply only to local storage. On S3, the bucket's rules decide what's kept. [config/s3/lifecycle.json](config/s3/lifecycle.json) has the demo's rules:
+
+- `hourly/` and `private/`: 7 days.
+- `daily/` and `curated/`: 400 days, about 13 months. The usage report reads daily data for content deployments across 12 months. Keep data longer if you need older numbers.
+
 With `CHRONICLE_S3STORAGE_PREFIX` set, put the prefix in front of each path.
 
 ### Permissions
