@@ -98,7 +98,7 @@ restart() {
   service=$1
   log=/var/log/rstudio/rstudio-server/chronicle.log
   case $service in
-    workbench-*) before=$(compose exec -T "$service" sh -c "wc -l <$log 2>/dev/null || echo 0") ;;
+    workbench-*) before=$(compose exec -T "$service" sh -c "wc -l 2>/dev/null <$log || echo 0") ;;
   esac
   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   echo "==> Restarting $service"
