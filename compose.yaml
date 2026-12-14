@@ -197,4 +197,7 @@ services:
 volumes:
   s3-data:
   chronicle-server-state:
+  # One package library per R version, since packages built for one R version
+  # may not load in another.
   report-library:
+    name: chronicle-example_report-library-${R_VERSION}
