@@ -2,3 +2,5 @@ licenses/*.lic
 legacy-v1/state/
 .state/
 reports/
+# roborev snapshots
+/.roborev/

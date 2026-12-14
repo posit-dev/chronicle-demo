@@ -2,7 +2,7 @@
 
 This repository runs Posit Team, meaning Posit Connect, Posit Workbench and Posit Package Manager, on Docker Compose, with Chronicle collecting usage data from all of them. It shows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html): the Chronicle agent built into each product sends its data to one Chronicle server, which stores it in S3.
 
-The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place.
+The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It also shows how you can upgrade from the previous legacy version of Chronicle.
 
 ## The setup
 
@@ -119,33 +119,14 @@ The server can equally run on one of the product hosts, as the [public docs](htt
 Listen = ":5252"
 ```
 
-## Running the server
-
-- The agents don't queue or retry, so data sent while the server is down is lost.
-- Without persistent state, each restart loses up to the current hour of data. Restart or update the server a few minutes after the hour starts, once the previous hour has been compacted.
-- Run one server instance. A second instance overlapping briefly during a rolling update is fine, because each has its own server ID, but autoscaling loses each removed instance's hour in progress.
-- A load balancer's health check uses `/`, which returns 200. `/metrics` is served only when `[Metrics] Enabled = true`.
-- Pin the image version, and read the release notes before changing it, because a configuration key the server doesn't recognize, or no longer accepts, stops it at startup. Watch Chronicle releases for security fixes, and have a way to change the version quickly.
-- `chronicle status` inside the server is the first troubleshooting step (see "Seeing it work").
-- The server logs JSON to standard output, so the platform's usual log collection works.
-- Size: start small, such as 0.5 CPU and 1 GB of memory, and adjust from measurements. In the demo the server uses under 40 MB. Real data volumes differ.
-- TLS: the server listens on plain HTTP. In production, put a load balancer or reverse proxy with TLS in front of it, set each agent's `Address` to the `https://` address, and set `SkipTLSVerify = false` once the hosts trust the certificate. Allow only the product hosts to reach the server's port.
-
-## Storage
-
-The demo uses [SeaweedFS](https://github.com/seaweedfs/seaweedfs) as its S3-compatible store. MinIO's community edition stopped publishing images in 2025 and is in maintenance mode. A one-shot container, `s3-setup`, creates the bucket and its lifecycle rules.
-
 ### Bucket settings for Amazon S3
 
-- A new, empty bucket that no other service uses.
-- Block public access.
-- Default encryption.
-- No object lock. It can't be turned off later, and Chronicle deletes and rewrites files as it compacts data.
-- Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
-- Lifecycle rules by prefix, because Chronicle's own retention settings apply only to local storage. On S3, the bucket's rules decide what's kept. [config/s3/lifecycle.json](config/s3/lifecycle.json) has the demo's rules:
+We set this up as a new, empty bucket that no other service uses. Block public access and use default encryption. No object lock- it can't be turned off later, and Chronicle deletes and rewrites files as it compacts data. Versioning is optional. If it's on, add a rule that expires noncurrent versions after a few days, because compaction creates many of them.
+
+Lifecycle rules by prefix, because Chronicle's own retention settings apply only to local storage. On S3, the bucket's rules decide what's kept. [config/s3/lifecycle.json](config/s3/lifecycle.json) has the demo's rules:
   - `hourly/` and `private/`: 7 days.
   - `daily/` and `curated/`: 400 days, about 13 months. The usage report reads daily data for content deployments across 12 months. Keep data longer if you need older numbers.
-  - With `CHRONICLE_S3STORAGE_PREFIX` set, put the prefix in front of each path.
+With `CHRONICLE_S3STORAGE_PREFIX` set, put the prefix in front of each path.
 
 ### Permissions
 
@@ -204,8 +185,7 @@ Enabled = true
 LocalStorageEnabled = true
 ```
 
-- Connect won't start with Chronicle on and no `PrometheusListen`: "Chronicle requires Prometheus metrics over a network address".
-- From 2026.11, Connect won't start Chronicle without a storage backend enabled, even though an agent-only Chronicle never uses it, so keep `LocalStorageEnabled = true`.
+Connect won't start with Chronicle on and no `PrometheusListen`: Chronicle requires Prometheus metrics over a network address. From 2026.11, Connect won't start Chronicle without a storage backend enabled, even though an agent-only Chronicle never uses it, so keep `LocalStorageEnabled = true`.
 
 [config/connect/chronicle-local.gcfg](config/connect/chronicle-local.gcfg), installed to `/etc/rstudio-connect/chronicle/` and owned by the `posit-chronicle` user:
 
@@ -237,9 +217,7 @@ otel-logs-enabled=1
 otel-logs-endpoint=http://127.0.0.1:5959/v1/logs
 ```
 
-- Workbench won't start Chronicle without `metrics-enabled=1`.
-- With `workbench-api-admin-enabled=1`, Workbench gives Chronicle its own API token. You don't create one.
-- The `otel-*` lines send session events to Chronicle. They need the Monitoring feature in the Workbench license.
+Workbench won't start Chronicle without `metrics-enabled=1`.. With `workbench-api-admin-enabled=1`, Workbench gives Chronicle its own API token. You don't create one. The `otel-*` lines send session events to Chronicle. They need the Monitoring feature in the Workbench license.
 
 `chronicle-local.gcfg` goes in `/etc/rstudio/`. Workbench links it into `/var/lib/rstudio-server`, beside the configuration it generates for Chronicle. It's the same as Connect's, with `[Workbench]` in place of `[Connect]`. Workbench A and Workbench B differ only in `Environment`.
 
@@ -261,19 +239,17 @@ Enabled = true
 
 ### Settings to leave out
 
-- Chronicle stops at startup on a configuration key it doesn't recognize. Use `[Server] Enabled` and `Address`, which every bundled version since 2026.06 recognizes.
-- Leave `ProductID` out. Products before 2026.11 bundle a Chronicle that doesn't recognize it. On 2026.11 and later, check whether the product already writes one into the configuration it generates: `/etc/rstudio-connect/chronicle/` for Connect, `/var/lib/rstudio-server/` for Workbench.
+Chronicle stops at startup on a configuration key it doesn't recognize. Use `[Server] Enabled` and `Address`, which every bundled version since 2026.06 recognizes.
+
+Leave `ProductID` out. Products before 2026.11 bundle a Chronicle that doesn't recognize it. On 2026.11 and later, check whether the product already writes one into the configuration it generates: `/etc/rstudio-connect/chronicle/` for Connect, `/var/lib/rstudio-server/` for Workbench.
 
 ## Data per department
 
 `[Agent] Environment` in `chronicle-local.gcfg` is stored as the `environment` column of every dataset. Set it on every server to the department that server belongs to. In the demo, Workbench A sends `dept-a`, Workbench B sends `dept-b`, and the two are otherwise identical.
 
-- chronicle.reports' Connect and Workbench dashboards have an Environment filter. In the Workbench dashboard, Sessions > Overview shows the sessions started on each server apart: choose `dept-a` or `dept-b`, or All for both.
-- The usage report and its JSON count all servers together. They don't split by environment.
-- `Environment` is set per server, so it can't split one server's users between departments. A server that several departments share has one value. The demo's Package Manager, which both departments use, sends `shared`.
-- Production servers are what count. Leave Chronicle off on non-production servers, or give them their own value, such as `dept-a-dev`, so their users can be left out of counts.
-- Give a public server, whose visitors are mostly anonymous, its own value too. The report counts anonymous content hits apart from signed-in users.
-- Servers that send to one Chronicle server need distinct host names, because the agent adds the host name to everything it sends.
+chronicle.reports' Connect and Workbench dashboards have an Environment filter. In the Workbench dashboard, Sessions > Overview shows the sessions started on each server apart: choose `dept-a` or `dept-b`, or All for both. The usage report and its JSON count all servers together. They don't split by environment.
+
+Servers that send to one Chronicle server need distinct host names, because the agent adds the host name to everything it sends.
 
 ## Seeing it work
 
