@@ -238,11 +238,25 @@ otel-logs-enabled=1
 otel-logs-endpoint=http://127.0.0.1:5959/v1/logs
 ```
 
-Workbench won't start Chronicle without `metrics-enabled=1`.. With `workbench-api-admin-enabled=1`, Workbench gives Chronicle its own API token. You don't create one. The `otel-*` lines send session events to Chronicle. They need the Monitoring feature in the Workbench license.
+Workbench won't start Chronicle without `metrics-enabled=1`. With `workbench-api-admin-enabled=1`, Workbench gives Chronicle its own API token. You don't create one. The `otel-*` lines send session events to Chronicle. They need the Monitoring feature in the Workbench license.
 
-`chronicle-local.gcfg` goes in `/etc/rstudio/`. Workbench links it into `/var/lib/rstudio-server`, beside the configuration it generates for Chronicle. It's the same as Connect's, with `[Workbench]` in place of `[Connect]`. Workbench A and Workbench B differ only in `Environment`.
+`chronicle-local.gcfg` goes in `/etc/rstudio/`. Workbench links it into `/var/lib/rstudio-server`, beside the configuration it generates for Chronicle. It's the same as Connect's, with `[Workbench]` in place of `[Connect]` and one more line under `[Workbench]`:
+
+```ini
+LogOTLPEndpoint = 127.0.0.1:5959
+```
+
+Workbench A and Workbench B differ only in `Environment`.
 
 On a Workbench server with more than one node, every node needs these settings. Chronicle runs on the Workbench server nodes, not on the compute nodes where sessions run.
+
+#### Session events and LogOTLPEndpoint
+
+`otel-logs-endpoint` is the URL Workbench sends session events to. Chronicle's `LogOTLPEndpoint` is the address it listens on, written as host and port. Workbench before 2026.11 copies the whole URL into the configuration it generates for Chronicle, and the Chronicle it bundles (2026.06.1) can't listen on a URL. Its collector stops with "failed to run collector ... too many colons in address", and no Workbench data reaches the server. The `LogOTLPEndpoint` line in `chronicle-local.gcfg` replaces the copied URL. Chronicle 1.6.0, bundled from 2026.11, accepts either form, so the line is harmless there.
+
+Keep the full URL, with `/v1/logs`, in `otel-logs-endpoint`, because Workbench sends to it exactly as written. Don't move the URL to `otel-endpoint` and leave a host and port in `otel-logs-endpoint`. That works before 2026.10, but from 2026.10 `otel-logs-endpoint` takes precedence for session events, and they're lost.
+
+These settings were tested on Workbench 2026.06.0, 2026.07.1, 2026.08.2, 2026.09.0, 2026.10.1 and 2026.11.1. On each, Chronicle ran and a new session's events reached the server.
 
 ### Package Manager
 
