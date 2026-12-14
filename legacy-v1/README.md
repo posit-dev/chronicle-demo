@@ -24,7 +24,7 @@ Start it with:
 sh legacy-v1/scripts/start.sh
 ```
 
-Like `scripts/start.sh`, it needs the license files in `licenses/`, starts clean and prints the logins. It removes anything a previous run of either setup left behind, including the files a migration copied into `legacy-v1/state/`. Stop everything with `sh scripts/stop.sh`.
+Like `scripts/start.sh`, it needs the license files in `licenses/`, starts clean and prints the logins. It removes the containers and data of any earlier run of either setup, and the files a migration copied into `legacy-v1/state/`. Stop everything with `sh scripts/stop.sh`.
 
 - The versions are the `V1_*` variables in `.env`. Connect and Workbench run 2026.06.0 and Package Manager 2026.09.0, each with its built-in Chronicle turned off ([config/](config/)). The V1 server and agent run 2026.01.0.
 - The V1 server runs in its own container from `ghcr.io/rstudio/chronicle`, on port 5252, with local storage on the `chronicle-v1-data` Docker volume. Real V1 servers often use S3 instead. That bucket stays untouched during the move.
@@ -227,7 +227,7 @@ On real servers, objects appear under `private/` in the bucket within minutes an
 sh legacy-v1/scripts/migrate-step.sh retire-v1
 ```
 
-The script confirms that no V1 agent process or package remains, then stops and removes the V1 server. Its data stays in the `chronicle-v1-data` volume. Remove that with `sh scripts/stop.sh`, which removes everything.
+The script confirms that no V1 agent process or package remains, then stops and removes the V1 server. Its data stays in the `chronicle-v1-data` volume. Remove that with `sh scripts/stop.sh`, which removes both setups' containers and data.
 
 On real servers, wait until the first hosts have sent to V2 for a few weeks. Confirm that no V1 agent packages, configuration files or sidecars remain, and that the Connect API keys and Workbench tokens V1 used are revoked. Then decide what to do with V1's storage. Nothing reads it after this. If the V1 bucket has object lock, deleting it may be blocked until the lock periods end.
 

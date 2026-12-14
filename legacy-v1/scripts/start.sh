@@ -1,8 +1,9 @@
 #!/bin/sh
 # Starts the legacy V1 setup: the products with the separately installed V1
 # agent sending to the V1 Chronicle server. It always starts clean, removing
-# anything a previous run of either setup left behind, including files an
-# earlier migration copied into legacy-v1/state/.
+# the containers and volumes of any earlier run of either setup, except the
+# usage report's R package library, and the files an earlier migration copied
+# into legacy-v1/state/.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/../.." && pwd)

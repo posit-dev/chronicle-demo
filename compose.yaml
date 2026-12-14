@@ -198,6 +198,8 @@ volumes:
   s3-data:
   chronicle-server-state:
   # One package library per R version, since packages built for one R version
-  # may not load in another.
+  # may not load in another. It's external so that scripts/stop.sh keeps it, and
+  # scripts/run-report.sh creates it.
   report-library:
     name: chronicle-example_report-library-${R_VERSION}
+    external: true

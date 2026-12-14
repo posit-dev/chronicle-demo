@@ -8,6 +8,9 @@ repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 . "$repo_root/scripts/lib.sh"
 
 mkdir -p "$repo_root/reports"
+# compose.yaml marks the package library external, so stop.sh keeps it. Docker
+# leaves an existing volume as it is.
+docker volume create "chronicle-example_report-library-$R_VERSION" >/dev/null
 # The container runs as root, so it hands the file to the calling user. The
 # variables expand inside the container.
 # shellcheck disable=SC2016

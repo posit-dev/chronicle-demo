@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stops both setups and removes their containers and volumes. Safe to run when
-# nothing is running.
+# Stops both setups and removes their containers and volumes, except the usage
+# report's R package library. Safe to run when nothing is running.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)

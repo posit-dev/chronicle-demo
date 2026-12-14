@@ -1,7 +1,8 @@
 #!/bin/sh
 # Starts the main setup: Posit Team with each product's built-in Chronicle agent
-# sending to one Chronicle server. It always starts clean, removing anything a
-# previous run of either setup left behind.
+# sending to one Chronicle server. It always starts clean, removing the
+# containers and volumes of any earlier run of either setup, except the usage
+# report's R package library.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
