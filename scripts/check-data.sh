@@ -1,5 +1,6 @@
 #!/bin/sh
-# Checks the data the Chronicle server has written under private/ in the bucket.
+# Checks the data the Chronicle server has written under private/ and hourly/ in
+# the bucket.
 #
 #   check-data.sh
 #     Passes when Connect, Workbench and Package Manager data are all there,
@@ -10,8 +11,9 @@
 #     Passes when at least one row from that host, for a metric starting with
 #     that prefix, has that Environment value. Rows from other hosts don't count.
 #
-# It copies private/ to .state/check-data/ with one sync and reads the files
-# there. Files under private/ are uncompressed CSV.
+# It copies private/ and hourly/ to .state/check-data/ with one sync and reads
+# the files there. Files under both are uncompressed CSV. Refinement moves an
+# hour's files from private/ to hourly/, so the check reads both.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
@@ -40,14 +42,15 @@ if [ -n "$want_host$want_env$want_metric" ] && { [ -z "$want_host" ] || [ -z "$w
   usage
 fi
 
-mkdir -p "$data_dir"
-sh "$repo_root/scripts/aws.sh" s3 sync --delete --only-show-errors s3://chronicle-v2/private/ /state/check-data/
+mkdir -p "$data_dir/private" "$data_dir/hourly"
+sh "$repo_root/scripts/aws.sh" s3 sync --delete --only-show-errors \
+  --exclude '*' --include 'private/*' --include 'hourly/*' s3://chronicle-v2/ /state/check-data/
 
 # Prints one "<metric> <host> <environment>" line for each distinct combination
 # in the CSV files. The metric is the path segment after v2/. Fields are split
 # with quoted commas respected.
 rows() {
-  find "$data_dir" -type f -name '*.csv' -exec awk -v env_col="$env_col" -v host_col="$host_col" '
+  find "$data_dir/private" "$data_dir/hourly" -type f -name '*.csv' -exec awk -v env_col="$env_col" -v host_col="$host_col" '
     function split_csv(line, out,    n, i, c, field, quoted) {
       n = 0; field = ""; quoted = 0
       for (i = 1; i <= length(line); i++) {
@@ -102,7 +105,7 @@ echo "Environments: $(printf '%s\n' "$found" | awk '$3 != "-" { print $3 }' | so
 
 for prefix in connect_ pwb_ ppm_; do
   printf '%s\n' "$found" | awk -v m="$prefix" 'index($1, m) == 1 { ok = 1 } END { exit !ok }' ||
-    fail "no $prefix* data under private/"
+    fail "no $prefix* data under private/ or hourly/"
 done
 for env in dept-a dept-b shared; do
   printf '%s\n' "$found" | awk -v e="$env" '$3 == e { ok = 1 } END { exit !ok }' ||
