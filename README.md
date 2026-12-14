@@ -127,6 +127,8 @@ To stop everything and remove its data:
 sh scripts/stop.sh
 ```
 
+It keeps the R packages the usage report installs, in the `chronicle-example_report-library-<R version>` Docker volume, so the next report doesn't install them again. Remove that with `docker volume rm`.
+
 ## The Chronicle server
 
 The server runs the `ghcr.io/posit-dev/chronicle` image, which since Chronicle 1.11.0 is a server with its agent turned off. It listens on port 5252. The image's configuration file stores data on local disk, and these environment variables in [compose.yaml](compose.yaml) switch it to S3:
@@ -356,7 +358,7 @@ The JSON export needs only R and read access to the bucket, not a Posit product 
 sh scripts/run-report.sh
 ```
 
-This runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs pak, chronicle.reports and its dependencies. Later runs take a few seconds.
+This runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs pak, chronicle.reports and its dependencies. Later runs take a few seconds, even after `scripts/stop.sh`.
 
 On any machine with R 4.2 or later and the AWS credentials of a read-only identity, run the same script:
 

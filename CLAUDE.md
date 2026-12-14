@@ -20,8 +20,8 @@ shellcheck -s sh -x scripts/*.sh legacy-v1/scripts/*.sh
 
 ### Main setup
 
-- `sh scripts/start.sh` always starts clean, removing containers and volumes from any earlier run of either setup. The first start pulls images and takes several minutes.
-- `sh scripts/stop.sh` stops both setups and removes their volumes.
+- `sh scripts/start.sh` always starts clean, running `stop.sh` to remove containers and volumes from any earlier run of either setup. The first start pulls images and takes several minutes.
+- `sh scripts/stop.sh` stops both setups and removes their volumes. It keeps the report's R package library, which `compose.yaml` marks external and `run-report.sh` creates.
 - `sh scripts/compose.sh <args>` runs `docker compose` with the project name and `.env` the other scripts use, for example `sh scripts/compose.sh restart workbench-a` or `sh scripts/compose.sh logs chronicle-server`.
 
 ### Checks against a running setup
