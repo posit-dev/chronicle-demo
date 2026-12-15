@@ -2,7 +2,7 @@
 # Forces the Chronicle server to aggregate and curate one day's data now. On
 # its own, the server does this about 30 hours after the day starts (UTC).
 # Without a separate server (start.sh --no-server), it runs in every product,
-# because each server compacts only its own data, and Connect's run, the last,
+# because each server compacts only its own data. The last run, in Connect,
 # aggregates the data of all of them.
 #
 #   refine.sh                 today (UTC), including the current hour

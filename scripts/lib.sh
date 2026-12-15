@@ -94,8 +94,8 @@ compose() {
 
 # Prints the services that run a Chronicle server: the separate server, or,
 # after start.sh --no-server, every product. Each server compacts only its own
-# data, so Connect comes last, and its refinement reads the compacted data of
-# the other products.
+# data, so only the last refinement aggregates the data of every product. Connect
+# comes last.
 chronicle_servers() {
   if [ -f "$no_server_marker" ]; then
     echo workbench-a workbench-b package-manager connect

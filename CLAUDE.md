@@ -35,7 +35,7 @@ These are the closest thing to tests. Each exits non-zero on failure.
 - `sh scripts/check-data.sh --host <name> --env <value> --metric <prefix>` checks one host, for example `--host workbench-b --env dept-b --metric pwb_`.
 - `sh scripts/check-server.sh` runs `chronicle status` in the server, or in every product without a separate server.
 - `sh scripts/check-s3.sh` checks the store supports conditional writes, lifecycle rules and the read-only report identity.
-- `sh scripts/refine.sh [YYYY-MM-DD]` forces the server to aggregate and curate a day now, instead of about 30 hours after the day starts (UTC). Without a separate server it runs in every product, Connect last, because each server compacts only its own data.
+- `sh scripts/refine.sh [YYYY-MM-DD]` forces the server to aggregate and curate a day now, instead of about 30 hours after the day starts (UTC). Without a separate server it runs in every product, because each server compacts only its own data, and the last run (Connect) aggregates all of it.
 - `sh scripts/publish-reports.sh` publishes the chronicle.reports usage, Connect, and Workbench dashboards to the demo's Connect and prints their URLs. Connect installs their R packages from the demo's Package Manager.
 - `sh scripts/run-report.sh` writes `reports/chronicle-usage.json`. `sh scripts/check-report.sh [--sessions]` runs it and checks the curated data has both departments.
 - `sh scripts/aws.sh <aws args>` runs the AWS CLI against the local store, as the server's identity or, with `--as reports`, the read-only one.
