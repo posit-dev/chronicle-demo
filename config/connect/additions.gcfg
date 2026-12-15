@@ -13,3 +13,13 @@ Enabled = true
 ; Connect 2026.11 and later won't start Chronicle without a storage backend
 ; enabled, even though an agent-only Chronicle never uses it.
 LocalStorageEnabled = true
+
+; Content installs R packages from the demo's Package Manager, so the installs
+; show up in its Chronicle data. These replace the image's two repositories,
+; which point at Posit Public Package Manager. noble is the Ubuntu release of
+; the Connect image.
+[RPackageRepository "CRAN"]
+URL = http://package-manager:4242/cran/__linux__/noble/latest
+
+[RPackageRepository "RSPM"]
+URL = http://package-manager:4242/cran/__linux__/noble/latest

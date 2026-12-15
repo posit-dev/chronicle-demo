@@ -35,6 +35,7 @@ These are the closest thing to tests. Each exits non-zero on failure.
 - `sh scripts/check-server.sh` runs `chronicle status` in the server.
 - `sh scripts/check-s3.sh` checks the store supports conditional writes, lifecycle rules and the read-only report identity.
 - `sh scripts/refine.sh [YYYY-MM-DD]` forces the server to aggregate and curate a day now, instead of about 30 hours after the day starts (UTC).
+- `sh scripts/publish-reports.sh` publishes the chronicle.reports usage, Connect, and Workbench dashboards to the demo's Connect and prints their URLs. Connect installs their R packages from the demo's Package Manager.
 - `sh scripts/run-report.sh` writes `reports/chronicle-usage.json`. `sh scripts/check-report.sh [--sessions]` runs it and checks the curated data has both departments.
 - `sh scripts/aws.sh <aws args>` runs the AWS CLI against the local store, as the server's identity or, with `--as reports`, the read-only one.
 
@@ -83,7 +84,7 @@ The legacy scripts set two variables before sourcing `lib.sh`:
 
 - `s3-setup` is a one-shot container that creates the `chronicle-v2` bucket and applies `config/s3/lifecycle.json`. `config/s3/identities.json` defines the server's identity and the read-only report identity.
 - `aws` and `report` are in the `tools` Compose profile and run only through `compose run`, from `aws.sh` and `run-report.sh`.
-- `.state/` holds runtime files such as `.state/connect-admin-key` and the `check-data.sh` download, and `reports/` holds the report output. Both are gitignored.
+- `.state/` holds runtime files such as `.state/connect-admin-key`, the content IDs of the published dashboards, and the `check-data.sh` download, and `reports/` holds the report output. Both are gitignored.
 
 ## Writing
 

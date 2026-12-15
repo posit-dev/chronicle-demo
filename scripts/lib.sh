@@ -70,6 +70,12 @@ check_connect_config() {
   fi
 }
 
+# json_field <name>: prints the first string value of that field in the JSON on
+# standard input.
+json_field() {
+  sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
+}
+
 compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
   export PRODUCT_ARCH COMPOSE_FILE

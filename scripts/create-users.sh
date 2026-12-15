@@ -13,12 +13,6 @@ connect=http://localhost:3939
 jar=$(mktemp)
 trap 'rm -f "$jar"' EXIT
 
-# json_field <name>: prints the first string value of that field in the JSON on
-# standard input.
-json_field() {
-  sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
-}
-
 # The password as a JSON string body, with backslashes and quotes escaped.
 password=$(printf '%s' "$DEMO_PASSWORD" | sed 's/\\/\\\\/g; s/"/\\"/g')
 

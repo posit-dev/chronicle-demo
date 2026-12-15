@@ -29,15 +29,21 @@ The default setup, where each product runs its own Chronicle server beside its a
    ```
 
    You can also browse the files at http://localhost:8888/buckets/chronicle-v2/ in a web browser.
-6. Curate today's data immediately, rather than the next day, and write the usage report to `reports/chronicle-usage.json`:
+6. Publish the usage report and the Connect and Workbench dashboards to Connect:
+
+   ```sh
+   sh scripts/publish-reports.sh
+   ```
+
+   The first run takes about a minute. The script prints a URL for each dashboard. Sign in to Connect at http://localhost:3939 as `admin` with the password `chronicle-demo`, and open each one. They show no data yet. Publishing the dashboards and opening them gives Connect deployments and content hits to report.
+7. Wait a minute, then curate today's data immediately, rather than the next day:
 
    ```sh
    sh scripts/refine.sh
-   sh scripts/run-report.sh
    ```
 
-   The report says it cannot find the Connect content datasets, because nobody has published content on Connect. Its content hits and deployments are then empty. To open the report dashboards in Workbench, see [Interactively in Workbench](#interactively-in-workbench).
-7. Stop everything and remove its data:
+   Reload the dashboards. The usage report now shows active users, content hits, and content deployments for Connect, and active users and sessions for Workbench.
+8. Stop everything and remove its data:
 
    ```sh
    sh scripts/stop.sh
@@ -244,6 +250,8 @@ Enabled = true
 LocalStorageEnabled = true
 ```
 
+The file also points Connect at the Package Manager of the demo for R packages, which the [published dashboards](#published-on-connect) install.
+
 Connect does not start with Chronicle on and no `PrometheusListen`, because Chronicle requires Prometheus metrics over a network address. From 2026.11, Connect does not start Chronicle without a storage backend enabled, even though an agent-only Chronicle never uses it. Keep `LocalStorageEnabled = true`.
 
 The [config/connect/chronicle-local.gcfg](config/connect/chronicle-local.gcfg) file, installed to `/etc/rstudio-connect/chronicle/` and owned by the `posit-chronicle` user:
@@ -360,6 +368,24 @@ sh scripts/refine.sh 2026-12-14   # a given day
 
 The [chronicle.reports](https://github.com/posit-dev/chronicle-reports) package reads the curated data. First give the report some data. Sign in to each Workbench server, start a few R sessions, install a package, and run `sh scripts/refine.sh`.
 
+### Published on Connect
+
+```sh
+sh scripts/publish-reports.sh
+```
+
+This command publishes the three dashboards in chronicle.reports to the Connect server of the demo: the usage report, the Connect dashboard, and the Workbench dashboard. It prints the URL of each. Sign in to Connect as `admin` to open them. The script does these things:
+
+- It downloads the app code of the chronicle.reports release that `CHRONICLE_REPORTS_VERSION` sets, and deploys it through the Connect API with the administrator key in `.state/connect-admin-key`.
+- It sets `CHRONICLE_BASE_PATH`, the read-only report credentials, and `AWS_ENDPOINT_URL` as environment variables on each dashboard.
+- When you run it again, it redeploys the same three content items, whose IDs it keeps in `.state/`.
+
+Connect installs the R packages of the dashboards from the Package Manager of the demo, so the installs appear in the Package Manager data. The `[RPackageRepository]` sections in [config/connect/additions.gcfg](config/connect/additions.gcfg) set this. The first deploy takes about a minute, and later deploys take seconds.
+
+The usage report has a **Download data (JSON)** button, which saves the same JSON that `run-report.sh` writes.
+
+On your own Connect server, publish the dashboards the same way, with `CHRONICLE_BASE_PATH` set to the bucket path. On Amazon S3, leave out `AWS_ENDPOINT_URL`. On AWS, chronicle.reports can use the Connect AWS integration for access to the bucket instead of keys.
+
 ### As a scheduled R script
 
 The JSON export needs only R and read access to the bucket, not a Posit product or a server, so it can run on a schedule on any machine.
@@ -407,7 +433,6 @@ chronicle.reports::chronicle_run_app("connect", "s3://chronicle-v2")
 
 - If the pak package is not installed, run `install.packages("pak")` first.
 - `AWS_ENDPOINT_URL` points Arrow, which chronicle.reports uses to read S3, at the local store. On Amazon S3, leave it out, and the plain `s3://` path works.
-- To host the dashboards on Connect, publish them with `CHRONICLE_BASE_PATH` set on the content to the bucket path. On AWS, chronicle.reports can use the Connect AWS integration for access to the bucket.
 
 A fresh setup shows one partial month. To see a full year, run the dashboards against the sample data in the package:
 
