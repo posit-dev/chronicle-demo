@@ -7,7 +7,7 @@
 #
 # The app code comes from the chronicle.reports release that
 # CHRONICLE_REPORTS_VERSION sets. The first deploy installs the R packages of
-# the dashboards from the demo's Package Manager and takes a few minutes.
+# the dashboards from the demo's Package Manager and takes about a minute.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
