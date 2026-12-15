@@ -17,7 +17,6 @@ echo "==> Starting the main setup (first start pulls images and can take several
 compose up -d --wait --wait-timeout 600
 
 sh "$repo_root/scripts/create-users.sh"
-sh "$repo_root/scripts/setup-package-manager.sh"
 
 cat <<EOF
 
