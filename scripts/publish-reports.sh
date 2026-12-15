@@ -70,6 +70,9 @@ publish() {
       json_field guid)
     if [ -z "$guid" ]; then
       echo "FAIL: couldn't create the content item for $title" >&2
+      echo "      A 409 error means Connect already has an item named chronicle-$app" >&2
+      echo "      whose ID isn't in $guid_file. Delete that item" >&2
+      echo "      in Connect at $connect/connect/#/content, then run this script again." >&2
       exit 1
     fi
     printf '%s\n' "$guid" >"$guid_file"
