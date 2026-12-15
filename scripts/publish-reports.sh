@@ -84,8 +84,16 @@ publish() {
   COPYFILE_DISABLE=1 tar -czf "$work/$app.tar.gz" -C "$apps/$app" .
   bundle=$(api POST "/v1/content/$guid/bundles" \
     -H 'Content-Type: application/gzip' --data-binary "@$work/$app.tar.gz" | json_field id)
+  if [ -z "$bundle" ]; then
+    echo "FAIL: uploading the bundle for $title" >&2
+    exit 1
+  fi
   task=$(api POST "/v1/content/$guid/deploy" -H 'Content-Type: application/json' \
     -d "{\"bundle_id\": \"$bundle\"}" | json_field task_id)
+  if [ -z "$task" ]; then
+    echo "FAIL: starting the deploy of $title" >&2
+    exit 1
+  fi
 
   # Each request waits up to 10 seconds for the task to finish.
   while :; do
