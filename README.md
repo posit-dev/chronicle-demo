@@ -2,7 +2,7 @@
 
 This repository runs Posit Team on Docker Compose: Posit Connect, Posit Workbench, and Posit Package Manager, with Posit Chronicle collecting usage data from all of them. It shows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html). The Chronicle agent built into each product sends its data to one Chronicle server, which stores it in Amazon Simple Storage Service (S3).
 
-The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It also shows how to move off the legacy, separately installed Chronicle.
+The default setup, where each product runs its own Chronicle server beside its agent, is fully supported and is the simplest choice for many sites. This repository shows the other layout, for sites that want all usage data in one place. It can also run without the separate server, with each product storing its data in the same bucket (see [Without a separate server](#without-a-separate-server)). It also shows how to move off the legacy, separately installed Chronicle.
 
 ## Quick start
 
@@ -61,7 +61,7 @@ Package Manager (shared) ─ built-in Chronicle agent ──┘           (own c
 ```
 
 - Each product runs in its own container, as on its own host. Its built-in Chronicle runs as an agent only.
-- The Chronicle server runs in its own container, standing in for its own host. It can also run on one of the product hosts (see [Running the server on a product host](#running-the-server-on-a-product-host)).
+- The Chronicle server runs in its own container, standing in for its own host. It can also run on one of the product hosts (see [Running the server on a product host](#running-the-server-on-a-product-host)), or not at all (see [Without a separate server](#without-a-separate-server)).
 - SeaweedFS, an S3-compatible store, stands in for Amazon S3.
 - Two Workbench servers stand for two departments. The value in parentheses is the `Environment` setting of each server, which keeps the data of the departments apart (see [Data per department](#data-per-department)).
 
@@ -155,7 +155,7 @@ CHRONICLE_S3STORAGE_ENDPOINT=http://s3:8333
 
 The server keeps one thing on its own disk: its server identifier (ID), in `/var/lib/posit-chronicle`. The demo keeps that directory on a named volume. Without persistent storage there, each restart gets a new server ID and loses up to the current hour of data. Any persistent volume that user and group 1000 can write to works, such as a network file system on a container platform. The image runs as that user and group.
 
-The product hosts need only network access to the port of the server. They never get bucket credentials. Only the server and whoever runs the usage report need access to the bucket.
+The product hosts need only network access to the port of the server. They never get bucket credentials. Only the server and whoever runs the usage report need access to the bucket. Without a separate server, each product host gets the bucket credentials instead.
 
 The agents in the demo send over plain HTTP. If a load balancer in front of the server terminates TLS, set `Address` to the `https://` URL of the load balancer. The agent skips verifying the certificate of the server unless `chronicle-local.gcfg` sets `SkipTLSVerify = false` under `[Server]`. Set that once the product hosts trust the certificate. Every bundled Chronicle version since 2026.06.1 recognizes the key, so it is safe on older product releases. The demo does not test TLS connections.
 
@@ -173,6 +173,89 @@ Listen = ":5252"
 ```
 
 That server also needs S3 storage settings, which this README shows only as the environment variables of the separate server. The demo does not run this layout.
+
+## Without a separate server
+
+The demo can also run with no separate Chronicle server. The built-in Chronicle of each product then runs its own server beside its agent and stores its data in the shared bucket. Chronicle combines the data of every product in the bucket, as it does with one server, and the reports show all products together.
+
+```text
+Connect (dept-a) ───────── built-in Chronicle agent and server ──┐
+Workbench A (dept-a) ───── built-in Chronicle agent and server ──┤
+Workbench B (dept-b) ───── built-in Chronicle agent and server ──┼──> SeaweedFS bucket
+Package Manager (shared) ─ built-in Chronicle agent and server ──┘    (stands in for S3)
+```
+
+Start this layout with this command:
+
+```sh
+sh scripts/start.sh --no-server
+```
+
+`start.sh` records the choice in `.state/`, so `compose.sh`, `check-server.sh`, and `refine.sh` use the same layout until you run `sh scripts/start.sh` without the option. The demo layers [no-server/compose.yaml](no-server/compose.yaml) over the main Compose file. That file leaves the `chronicle-server` container stopped, gives each product the bucket credentials, and replaces the `chronicle-local.gcfg` file of each product with its file in [no-server/config/](no-server/config/).
+
+### Settings
+
+The [no-server/config/connect/chronicle-local.gcfg](no-server/config/connect/chronicle-local.gcfg) file for Connect:
+
+```ini
+[Agent]
+Environment = "dept-a"
+
+[Server]
+Enabled = true
+
+[LocalStorage]
+Enabled = false
+
+[S3Storage]
+Enabled = true
+Bucket = chronicle-v2
+Region = us-east-1
+Endpoint = http://s3:8333
+
+[Connect]
+APIScrapeInterval = 10s
+MetricsScrapeInterval = 10s
+```
+
+- `[Server] Enabled = true` with no `Address` runs the server in the product, and the agent sends to it.
+- Only the local S3 stand-in needs `Endpoint`. Leave it out on Amazon S3.
+- `[LocalStorage] Enabled = false` turns off the local storage that the product configures for Chronicle. Connect still needs `LocalStorageEnabled = true` in its own configuration file (see [Connect](#connect)), because from 2026.11 it does not start Chronicle without a storage backend.
+- `Prefix` under `[S3Storage]` puts all data under a prefix in the bucket, as `CHRONICLE_S3STORAGE_PREFIX` does for the separate server.
+- The files for Workbench and Package Manager have the same `[Agent]`, `[Server]`, `[LocalStorage]`, and `[S3Storage]` sections. The Workbench files keep the `[Workbench]` section shown in [Workbench](#workbench).
+- The configuration files of the products themselves do not change.
+
+Each product keeps its server ID beside the configuration it generates for Chronicle: in `/etc/rstudio-connect/chronicle/` for Connect, `/var/lib/rstudio-server/` for Workbench, and `/etc/rstudio-pm/chronicle/` for Package Manager. On a container platform, keep that directory on persistent storage, for the reason given in [The Chronicle server](#the-chronicle-server).
+
+### Credentials
+
+Every product host needs the policy of the Chronicle server in [Permissions](#permissions). Connect, Workbench, and Package Manager pass their own environment to Chronicle, so the demo sets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` on each product container. On AWS, give each product host an IAM role instead.
+
+### Compared with a separate server
+
+- Every product host has credentials that can write to and delete from the bucket. With a separate server, only the server has them.
+- The Chronicle version of each server is the version its product bundles, 1.6.0 in the 2026.11 releases. Content types on Connect content hits need 1.7.0, and the S3 encryption settings need 1.9.0, so neither is available in this layout with those releases.
+- No server sits between the products and the bucket, so there is one fewer service to run.
+
+### Refining the data
+
+`sh scripts/refine.sh` runs `chronicle restructure` in every product, because each server compacts only its own data. It runs in Connect last, so that run aggregates the data of all products. `sh scripts/check-server.sh` prints the status of the server in each product.
+
+The servers share the refinement work through a lock in the bucket, which needs the conditional writes that `sh scripts/check-s3.sh` checks.
+
+### Versions for this layout
+
+Products that bundle Chronicle 2026.06.1 cannot use the local S3 stand-in. That version does not recognize `Endpoint`, and Chronicle stops at startup with the error `can't store data at section "S3Storage", variable "Endpoint"`. The demo did not test these releases on Amazon S3, where `Endpoint` is left out.
+
+| Product | Bundled Chronicle | Recognizes `Endpoint` |
+|---|---|---|
+| Connect 2026.06.0 to 2026.08.1 | 2026.06.1 | no |
+| Connect 2026.09.0 and later | 1.2.4 and later | yes |
+| Workbench 2026.06.0 to 2026.10.1 | 2026.06.1 | no |
+| Workbench 2026.11.1 and later | 1.6.0 and later | yes |
+| Package Manager 2026.09.0 and later | 1.2.0 and later | yes |
+
+Tests of this layout covered Connect 2026.11.1, Workbench 2026.11.1, and Package Manager 2026.11.2. Data from every product reached the bucket, and the curated data had users and sessions from both departments. Package Manager 2026.09.0 also stored its data in the bucket, and Workbench 2026.10.1 stopped Chronicle on `Endpoint`.
 
 ## Storage
 
@@ -362,7 +445,7 @@ sh scripts/refine.sh              # today (UTC), including the current hour
 sh scripts/refine.sh 2026-12-14   # a given day
 ```
 
-`refine.sh` runs `chronicle restructure`, a hidden command that Chronicle does not document. It suits a demo. In production, let the server aggregate on its own schedule.
+`refine.sh` runs `chronicle restructure`, a hidden command that Chronicle does not document. It suits a demo. In production, let the server aggregate on its own schedule. Without a separate server, `refine.sh` and `check-server.sh` run in every product (see [Refining the data](#refining-the-data)).
 
 ## Usage report
 

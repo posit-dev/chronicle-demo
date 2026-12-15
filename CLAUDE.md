@@ -23,6 +23,7 @@ The GitHub Actions workflow in `.github/workflows/check.yml` runs this lint on e
 ### Main setup
 
 - `sh scripts/start.sh` always starts clean, running `stop.sh` to remove containers and volumes from any earlier run of either setup. The first start pulls images and takes several minutes.
+- `sh scripts/start.sh --no-server` starts the main setup without the separate Chronicle server. Each product's built-in Chronicle runs its own server and stores data in the bucket. It leaves `.state/no-server`, so the other scripts layer the same overlay until a plain `start.sh` removes it.
 - `sh scripts/stop.sh` stops both setups and removes their volumes. It keeps the report's R package library, which `compose.yaml` marks external and `run-report.sh` creates.
 - `sh scripts/compose.sh <args>` runs `docker compose` with the project name and `.env` the other scripts use, for example `sh scripts/compose.sh restart workbench-a` or `sh scripts/compose.sh logs chronicle-server`.
 
@@ -32,9 +33,9 @@ These are the closest thing to tests. Each exits non-zero on failure.
 
 - `sh scripts/check-data.sh` passes once data from all products, both Workbench servers and all three `Environment` values has reached the bucket.
 - `sh scripts/check-data.sh --host <name> --env <value> --metric <prefix>` checks one host, for example `--host workbench-b --env dept-b --metric pwb_`.
-- `sh scripts/check-server.sh` runs `chronicle status` in the server.
+- `sh scripts/check-server.sh` runs `chronicle status` in the server, or in every product without a separate server.
 - `sh scripts/check-s3.sh` checks the store supports conditional writes, lifecycle rules and the read-only report identity.
-- `sh scripts/refine.sh [YYYY-MM-DD]` forces the server to aggregate and curate a day now, instead of about 30 hours after the day starts (UTC).
+- `sh scripts/refine.sh [YYYY-MM-DD]` forces the server to aggregate and curate a day now, instead of about 30 hours after the day starts (UTC). Without a separate server it runs in every product, Connect last, because each server compacts only its own data.
 - `sh scripts/publish-reports.sh` publishes the chronicle.reports usage, Connect, and Workbench dashboards to the demo's Connect and prints their URLs. Connect installs their R packages from the demo's Package Manager.
 - `sh scripts/run-report.sh` writes `reports/chronicle-usage.json`. `sh scripts/check-report.sh [--sessions]` runs it and checks the curated data has both departments.
 - `sh scripts/aws.sh <aws args>` runs the AWS CLI against the local store, as the server's identity or, with `--as reports`, the read-only one.
@@ -56,7 +57,9 @@ Every script sets `repo_root` from its own path, then sources `scripts/lib.sh`. 
 - defines `compose()`, which runs `docker compose -p chronicle-example` with `PRODUCT_ARCH` set for the product images
 - has the license check and `check_connect_config`, which stops `start.sh` when `CONNECT_VERSION` is before 2026.11 and Connect's `chronicle-local.gcfg` still has `[Server] Enabled = false`
 
-`stop.sh` handles both setups because `all_compose_files` returns every compose file that exists.
+`stop.sh` handles both setups because `all_compose_files` returns every compose file that exists. It leaves out the no-server overlay, which only removes the server from the main setup.
+
+`chronicle_servers` lists the services that run a Chronicle server for the current layout, and `chronicle_cli <service> <subcommand>` runs a `chronicle` subcommand in one of them, with that product's binary, user, and generated config.
 
 Scripts start with a header comment that describes their usage and use `set -eu`. The check scripts and `migrate-step.sh` print `FAIL: ...` to stderr when a check fails.
 
@@ -70,6 +73,10 @@ Scripts start with a header comment that describes their usage and use `set -eu`
 Editing a file in `config/<service>/` and running `sh scripts/compose.sh restart <service>` therefore applies the change, and restarts never duplicate keys.
 
 Chronicle stops at startup on any configuration key it doesn't recognize, and older bundled versions recognize fewer keys. Before adding a key to a `chronicle-local.gcfg`, check the README's "Settings to leave out", "Connect before 2026.11" and "Session events and LogOTLPEndpoint" sections.
+
+### The no-server overlay
+
+`no-server/compose.yaml` puts `chronicle-server` in a profile nothing turns on, makes the products wait for `s3-setup` with `!override`, gives them the bucket credentials as environment variables, and bind-mounts `no-server/config/<service>/chronicle-local.gcfg` over `/config/chronicle-local.gcfg`. The products pass their environment to Chronicle, so no credentials file is needed. Products that bundle Chronicle 2026.06.1 stop Chronicle on the `[S3Storage] Endpoint` key, so this layout needs Connect 2026.09 or later and Workbench 2026.11 or later with the local stand-in.
 
 ### The legacy overlay
 

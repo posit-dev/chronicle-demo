@@ -19,9 +19,19 @@ load_env() {
 }
 load_env
 
+# scripts/start.sh --no-server leaves this file, so the other scripts layer the
+# same overlay that start.sh did.
+no_server_marker=$repo_root/.state/no-server
+
 # Docker Compose reads COMPOSE_FILE, a colon-separated list, so paths with spaces
-# work. The main setup uses compose.yaml alone. The legacy setup adds its overlay.
-: "${COMPOSE_FILE:=$repo_root/compose.yaml}"
+# work. The main setup uses compose.yaml, plus the no-server overlay after
+# start.sh --no-server. The legacy setup sets its own list before sourcing this.
+if [ -z "${COMPOSE_FILE:-}" ]; then
+  COMPOSE_FILE=$repo_root/compose.yaml
+  if [ -f "$no_server_marker" ]; then
+    COMPOSE_FILE=$COMPOSE_FILE:$repo_root/no-server/compose.yaml
+  fi
+fi
 
 product_arch() {
   case $(uname -m) in
@@ -80,6 +90,54 @@ compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
   export PRODUCT_ARCH COMPOSE_FILE
   docker compose -p chronicle-example --env-file "$repo_root/.env" "$@"
+}
+
+# Prints the services that run a Chronicle server: the separate server, or,
+# after start.sh --no-server, every product. Each server compacts only its own
+# data, so Connect comes last, and its refinement reads the compacted data of
+# the other products.
+chronicle_servers() {
+  if [ -f "$no_server_marker" ]; then
+    echo workbench-a workbench-b package-manager connect
+  else
+    echo chronicle-server
+  fi
+}
+
+# chronicle_cli <service> <subcommand> [args]: runs a chronicle subcommand in that
+# service, as the user that runs its Chronicle, with the configuration Chronicle
+# runs with there.
+chronicle_cli() {
+  service=$1
+  subcommand=$2
+  shift 2
+  case $service in
+    chronicle-server)
+      user=1000
+      binary=/usr/bin/chronicle
+      config=/etc/posit-chronicle/posit-chronicle.gcfg
+      ;;
+    connect)
+      user=posit-chronicle
+      binary=/opt/rstudio-connect/ext/chronicle-$(product_arch)
+      config=/etc/rstudio-connect/chronicle/connect-chronicle.gcfg
+      ;;
+    workbench-*)
+      user=rstudio-server
+      binary=/usr/lib/rstudio-server/bin/posit-chronicle
+      config=/var/lib/rstudio-server/chronicle.gcfg
+      ;;
+    package-manager)
+      user=rstudio-pm
+      binary=/opt/rstudio-pm/bin/chronicle
+      config=/etc/rstudio-pm/chronicle/package-manager-chronicle.gcfg
+      ;;
+    *)
+      echo "no Chronicle server in service: $service" >&2
+      exit 2
+      ;;
+  esac
+  compose exec -T -u "$user" "$service" "$binary" "$subcommand" -c "$config" "$@"
 }
 
 # Prints a COMPOSE_FILE value with every setup's compose file that exists, or
