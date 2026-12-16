@@ -1,0 +1,47 @@
+# The main setup without a separate Chronicle server, layered over ../compose.yaml
+# when scripts/start.sh runs with --no-server. Each product's built-in Chronicle
+# runs its own server and stores data in the bucket itself, so each product gets
+# the bucket credentials and a chronicle-local.gcfg from no-server/config/ in
+# place of its own. Needs Docker Compose 2.24 or later for !override.
+
+x-bucket-credentials: &bucket-credentials
+  AWS_ACCESS_KEY_ID: ${S3_SERVER_ACCESS_KEY}
+  AWS_SECRET_ACCESS_KEY: ${S3_SERVER_SECRET_KEY}
+
+services:
+  # In a profile that nothing turns on, so it doesn't start.
+  chronicle-server:
+    profiles:
+      - separate-server
+
+  connect:
+    depends_on: !override
+      s3-setup:
+        condition: service_completed_successfully
+    environment: *bucket-credentials
+    volumes:
+      - ./no-server/config/connect/chronicle-local.gcfg:/config/chronicle-local.gcfg:ro
+
+  workbench-a:
+    depends_on: !override
+      s3-setup:
+        condition: service_completed_successfully
+    environment: *bucket-credentials
+    volumes:
+      - ./no-server/config/workbench-a/chronicle-local.gcfg:/config/chronicle-local.gcfg:ro
+
+  workbench-b:
+    depends_on: !override
+      s3-setup:
+        condition: service_completed_successfully
+    environment: *bucket-credentials
+    volumes:
+      - ./no-server/config/workbench-b/chronicle-local.gcfg:/config/chronicle-local.gcfg:ro
+
+  package-manager:
+    depends_on: !override
+      s3-setup:
+        condition: service_completed_successfully
+    environment: *bucket-credentials
+    volumes:
+      - ./no-server/config/package-manager/chronicle-local.gcfg:/config/chronicle-local.gcfg:ro

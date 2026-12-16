@@ -1,0 +1,29 @@
+; Chronicle reads this file over the configuration Workbench generates for it.
+; It makes Workbench's built-in Chronicle run its own server and store data in
+; the bucket, with no separate Chronicle server.
+
+[Agent]
+; The department this server belongs to, stored with all of its data.
+Environment = "dept-b"
+
+[Server]
+Enabled = true
+
+[LocalStorage]
+Enabled = false
+
+[S3Storage]
+Enabled = true
+Bucket = chronicle-v2
+Region = us-east-1
+; Only the local S3 stand-in needs this. Leave it out on Amazon S3.
+Endpoint = http://s3:8333
+
+[Workbench]
+; 10 seconds, the minimum, so data appears quickly in the demo.
+APIScrapeInterval = 10s
+MetricsScrapeInterval = 10s
+; The address Chronicle listens on for session events: the host and port of
+; otel-logs-endpoint. Workbench before 2026.11 copies the whole URL here, and
+; the Chronicle it bundles can't listen on a URL.
+LogOTLPEndpoint = 127.0.0.1:5959

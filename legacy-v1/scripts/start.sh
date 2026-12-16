@@ -18,6 +18,9 @@ sh "$repo_root/scripts/stop.sh"
 rm -rf "$CONFIG_DIR"
 cp -R "$repo_root/legacy-v1/config" "$CONFIG_DIR"
 mkdir -p "$repo_root/.state"
+# Clears the layout that scripts/start.sh --no-server leaves behind, so a later
+# scripts/compose.sh doesn't layer the no-server overlay over this setup.
+rm -f "$no_server_marker"
 
 echo "==> Starting the legacy V1 setup (first start pulls images and can take several minutes)"
 compose up -d --wait --wait-timeout 600 chronicle-v1-server connect workbench-a workbench-b package-manager

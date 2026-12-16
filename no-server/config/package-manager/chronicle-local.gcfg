@@ -1,0 +1,20 @@
+; Chronicle reads this file over the configuration Package Manager generates
+; for it. It makes Package Manager's built-in Chronicle run its own server and
+; store data in the bucket, with no separate Chronicle server.
+
+[Agent]
+; Both departments share this server, so its data has one value for both.
+Environment = "shared"
+
+[Server]
+Enabled = true
+
+[LocalStorage]
+Enabled = false
+
+[S3Storage]
+Enabled = true
+Bucket = chronicle-v2
+Region = us-east-1
+; Only the local S3 stand-in needs this. Leave it out on Amazon S3.
+Endpoint = http://s3:8333

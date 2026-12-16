@@ -1,0 +1,25 @@
+; Chronicle reads this file over the configuration Connect generates for it.
+; It makes Connect's built-in Chronicle run its own server and store data in the
+; bucket, with no separate Chronicle server.
+
+[Agent]
+; The department this server belongs to, stored with all of its data.
+Environment = "dept-a"
+
+[Server]
+Enabled = true
+
+[LocalStorage]
+Enabled = false
+
+[S3Storage]
+Enabled = true
+Bucket = chronicle-v2
+Region = us-east-1
+; Only the local S3 stand-in needs this. Leave it out on Amazon S3.
+Endpoint = http://s3:8333
+
+[Connect]
+; 10 seconds, the minimum, so data appears quickly in the demo.
+APIScrapeInterval = 10s
+MetricsScrapeInterval = 10s
