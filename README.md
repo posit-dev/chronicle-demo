@@ -84,7 +84,7 @@ Edit `.env`, or override a value for one run:
 WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh
 ```
 
-Each product release bundles a Chronicle version, which is the version of its agent. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Releases before 2026.11 need the settings in [Connect before 2026.11](#connect-before-202611) and [Session events and LogOTLPEndpoint](#session-events-and-logotlpendpoint). `scripts/start.sh` stops with an error until Connect has its setting.
+Each product release bundles a Chronicle version, which is the version of its agent. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Connect before 2026.11 needs the setting in [Connect before 2026.11](#connect-before-202611), and `scripts/start.sh` stops with an error until Connect has it. The Workbench files already include the line that [Session events and LogOTLPEndpoint](#session-events-and-logotlpendpoint) describes.
 
 ## Scripts
 
@@ -311,9 +311,15 @@ The JSON export needs only R and read access to the bucket, so it can run on a s
 sh scripts/run-report.sh
 ```
 
-This command runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs packages. `sh scripts/check-report.sh` runs it and checks that the JSON parses and that the curated data has both departments. `--sessions` also checks the session data of both departments.
+This command runs [scripts/usage-report.R](scripts/usage-report.R) in a plain R container with the read-only identity, and writes `reports/chronicle-usage.json`. The first run takes under a minute, because it installs packages, and the report needs the setup running. The JSON has no user, content, host, or environment identifiers, so you can share it, for example with Posit. `sh scripts/check-report.sh` runs it and checks that the JSON parses and that the curated data has both departments. `--sessions` also checks the session data of both departments.
 
-On any machine with R 4.2 or later and the AWS credentials of a read-only identity, run the same script. This crontab line runs it at 06:00 on the first day of each month:
+On any machine with R 4.2 or later and the AWS credentials of a read-only identity, run the same script:
+
+```sh
+Rscript usage-report.R s3://<bucket>/<prefix> chronicle-usage.json
+```
+
+This crontab line runs it at 06:00 on the first day of each month:
 
 ```text
 0 6 1 * * cd /opt/chronicle-report && Rscript usage-report.R s3://<bucket>/<prefix> chronicle-usage-$(date +\%Y-\%m).json
