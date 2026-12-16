@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A Docker Compose demo of Posit Team (Connect, two Workbench servers, Package Manager) where each product's built-in Chronicle agent sends to one separate Chronicle server, which stores data in a SeaweedFS bucket standing in for S3. A second, legacy setup in `legacy-v1/` runs the separately installed V1 Chronicle server and agent, and rehearses moving off them step by step. [README.md](README.md) and [legacy-v1/README.md](legacy-v1/README.md) are the user-facing documentation, and they record which product and Chronicle versions each setting was tested on.
+A Docker Compose demo of Posit Team (Connect, two Workbench servers, Package Manager) where each product's built-in Chronicle agent sends to one separate Chronicle server, which stores data in a SeaweedFS bucket standing in for S3. A second, legacy setup in `legacy-v1/` runs the separately installed V1 Chronicle server and agent, and rehearses moving off them step by step. [README.md](README.md), [no-server/README.md](no-server/README.md), and [legacy-v1/README.md](legacy-v1/README.md) are the user-facing documentation, and they record which product and Chronicle versions each setting was tested on. They link to the [Chronicle docs](https://docs.posit.co/chronicle/) and the [chronicle.reports README](https://github.com/posit-dev/chronicle-reports) for anything those already cover, rather than repeating it.
 
 There is no build and no test suite, only the lint and file checks in CI. The scripts are POSIX sh, run as `sh scripts/<name>.sh`, and need only Docker with Compose 2.24 or later. Starting either setup needs the license files in `licenses/` (see [licenses/README.md](licenses/README.md)).
 
@@ -72,7 +72,7 @@ Scripts start with a header comment that describes their usage and use `set -eu`
 
 Editing a file in `config/<service>/` and running `sh scripts/compose.sh restart <service>` therefore applies the change, and restarts never duplicate keys.
 
-Chronicle stops at startup on any configuration key it doesn't recognize, and older bundled versions recognize fewer keys. Before adding a key to a `chronicle-local.gcfg`, check the README's "Settings to leave out", "Connect before 2026.11" and "Session events and LogOTLPEndpoint" sections.
+Chronicle stops at startup on any configuration key it doesn't recognize, and older bundled versions recognize fewer keys. Before adding a key to a `chronicle-local.gcfg`, check the README's "Settings to leave out", "Connect before 2026.11" and "Session events and LogOTLPEndpoint" sections, and the "Versions for this layout" section of `no-server/README.md`.
 
 ### The no-server overlay
 
