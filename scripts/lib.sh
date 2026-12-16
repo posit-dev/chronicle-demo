@@ -92,16 +92,21 @@ compose() {
   docker compose -p chronicle-example --env-file "$repo_root/.env" "$@"
 }
 
-# Prints the services that run a Chronicle server: the separate server, or,
-# after start.sh --no-server, every product. Each server compacts only its own
-# data, so only the last refinement aggregates the data of every product. Connect
-# comes last.
+# Prints the services that run a Chronicle server: every product when
+# COMPOSE_FILE has the no-server overlay, and otherwise the separate server. It
+# reads COMPOSE_FILE rather than the marker, so the legacy scripts, which set
+# their own list, always get the separate server. Each server compacts only its
+# own data, so only the last refinement aggregates the data of every product.
+# Connect comes last.
 chronicle_servers() {
-  if [ -f "$no_server_marker" ]; then
-    echo workbench-a workbench-b package-manager connect
-  else
-    echo chronicle-server
-  fi
+  case :$COMPOSE_FILE: in
+    *":$repo_root/no-server/compose.yaml:"*)
+      echo workbench-a workbench-b package-manager connect
+      ;;
+    *)
+      echo chronicle-server
+      ;;
+  esac
 }
 
 # chronicle_cli <service> <subcommand> [args]: runs a chronicle subcommand in that
@@ -129,7 +134,7 @@ chronicle_cli() {
       ;;
     package-manager)
       user=rstudio-pm
-      binary=/opt/rstudio-pm/bin/chronicle
+      binary=/opt/rstudio-pm/bin/chronicle-$(product_arch)
       config=/etc/rstudio-pm/chronicle/package-manager-chronicle.gcfg
       ;;
     *)
