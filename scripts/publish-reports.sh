@@ -95,12 +95,19 @@ publish() {
     exit 1
   fi
 
-  # Each request waits up to 10 seconds for the task to finish.
+  # Each request waits up to 10 seconds for the task to finish. The script gives
+  # up after 15 minutes.
+  deadline=$(($(date +%s) + 900))
   while :; do
     status=$(api GET "/v1/tasks/$task?wait=10")
     case $status in
       *'"finished":true'*) break ;;
     esac
+    if [ "$(date +%s)" -ge "$deadline" ]; then
+      echo "FAIL: deploying $title didn't finish within 15 minutes" >&2
+      echo "      See the log at $connect/connect/#/apps/$guid/logs" >&2
+      exit 1
+    fi
   done
   case $status in
     *'"code":0'*) ;;

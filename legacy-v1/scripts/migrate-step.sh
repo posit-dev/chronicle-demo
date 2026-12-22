@@ -93,7 +93,8 @@ wait_healthy() {
 
 # Restarts a service, waits for it, and fails if its logs since the restart
 # show Chronicle failing to start. Workbench writes Chronicle's own log to a
-# file, so that file is read too.
+# file, so that file is read too. The file is missing until Chronicle first runs,
+# which is an error only when the built-in Chronicle is on.
 restart() {
   service=$1
   log=/var/log/rstudio/rstudio-server/chronicle.log
@@ -108,8 +109,14 @@ restart() {
   sleep 15
   output=$(compose logs --no-log-prefix --since "$since" "$service" 2>&1)
   case $service in
-    workbench-*) output="$output
-$(compose exec -T "$service" sh -c "tail -n +$((before + 1)) $log 2>/dev/null")" ;;
+    workbench-*)
+      if compose exec -T "$service" test -f "$log"; then
+        output="$output
+$(compose exec -T "$service" tail -n "+$((before + 1))" "$log")"
+      elif grep -q '^chronicle-enabled=1' "$state/$service/additions.conf"; then
+        fail "Chronicle didn't start on $service: it has no log at $log"
+      fi
+      ;;
   esac
   errors=$(printf '%s\n' "$output" | grep -E "$startup_error" || true)
   if [ -n "$errors" ]; then
