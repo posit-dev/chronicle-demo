@@ -65,7 +65,7 @@ Scripts start with a header comment that describes their usage and use `set -eu`
 
 ### Product configuration
 
-`.env` is tracked and is the only place versions are set. Each product service in `compose.yaml` mounts `${CONFIG_DIR:-./config}/<service>` at `/config` and starts through `scripts/product-entrypoint.sh`. On every container start, the entrypoint:
+`.env` is tracked and sets every version. The chronicle.reports version is also the default in `scripts/usage-report.R`, which runs without `.env` on other machines, and in the interactive example in the README, so change all three together. Each product service in `compose.yaml` mounts `${CONFIG_DIR:-./config}/<service>` at `/config` and starts through `scripts/product-entrypoint.sh`. On every container start, the entrypoint:
 
 - saves the image's original config file on the first start, then rewrites the live file as that original plus `config/<service>/additions.*`
 - installs the other files in `/config`, such as `chronicle-local.gcfg` and `repos.conf`, or restores what the image had when `/config` doesn't provide one

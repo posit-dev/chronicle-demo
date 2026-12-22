@@ -87,7 +87,7 @@ Edit `.env`, or override a value for one run:
 WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh
 ```
 
-Each product release bundles one version of Chronicle, and its agent runs that version. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09.
+Each product release bundles one version of Chronicle, and its agent runs that version. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Chronicle 2026.06.1 is older than 1.2.0, because Chronicle version numbers went from 2026.06.1 to 1.x.
 
 Two products need an extra setting before 2026.11:
 
@@ -118,14 +118,14 @@ These scripts check a running setup, and each exits with an error when its check
 - `sh scripts/check-server.sh` runs `chronicle status` in the server, which shows where the server stores data and which hosts send to it.
 - `sh scripts/check-s3.sh` checks that the store supports what the server needs, including conditional writes.
 
-Shortly after 06:00 Coordinated Universal Time (UTC), the server aggregates the data of the previous day into `daily/` and `curated/`, where the reports read it. [Data Management](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) describes this process. `refine.sh` does it immediately for one day:
+Shortly after 06:00 Coordinated Universal Time (UTC), the server prepares the data of the previous day for the reports. It aggregates the hourly files into daily files in `daily/`, then curates the daily files into report datasets in `curated/`. [Data Management](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) describes both steps. `refine.sh` runs them immediately for one day:
 
 ```sh
 sh scripts/refine.sh              # today (UTC), including the current hour
 sh scripts/refine.sh 2026-12-14   # a given day
 ```
 
-`refine.sh` runs `chronicle restructure`, which Chronicle does not document. Use it only in the demo.
+`refine.sh` runs `chronicle restructure`, which Chronicle does not document. Use it only in the demo. If you run it for today and then create more data, run it again, because the server does not aggregate a day that already has daily files.
 
 To apply an edited product configuration file, run `sh scripts/compose.sh restart <service>`. `scripts/compose.sh` runs `docker compose` with the settings the other scripts use.
 
@@ -294,7 +294,7 @@ The `chronicle-local.gcfg` file goes in `/etc/rstudio-pm/chronicle/`, with `Envi
 
 ### Settings to leave out
 
-Chronicle stops at startup if its configuration has a key it does not recognize. Under `[Server]`, use `Enabled`, `Address`, and `SkipTLSVerify`, which every version bundled since the 2026.06 product releases recognizes. Tests of `SkipTLSVerify` covered the Chronicle bundled in Workbench 2026.06.0 (2026.06.1) and Package Manager 2026.09.0 (1.2.0).
+Chronicle stops at startup if its configuration has a key it does not recognize. Under `[Server]`, set no keys other than `Enabled`, `Address`, and, if you use TLS, `SkipTLSVerify`. Every version bundled since the 2026.06 product releases recognizes these three. Tests of `SkipTLSVerify` covered the Chronicle bundled in Workbench 2026.06.0 (2026.06.1) and Package Manager 2026.09.0 (1.2.0).
 
 Leave out `ProductID`. Products before 2026.11 bundle a Chronicle that does not recognize it. On 2026.11 and later, check whether the product already writes one into the configuration it generates: `/etc/rstudio-connect/chronicle/` for Connect, and `/var/lib/rstudio-server/` for Workbench.
 

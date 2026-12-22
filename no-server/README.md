@@ -61,9 +61,9 @@ Every product host needs the permissions that [Permissions](../README.md#permiss
 
 ## Refining the data
 
-`sh scripts/refine.sh` runs `chronicle restructure` in every product, because each server compacts only its own data. The last run, in Connect, aggregates the data of all products. `sh scripts/check-server.sh` prints the status of the server in each product.
+`sh scripts/refine.sh` runs `chronicle restructure` in every product, because each server compacts only its own data, which means combining its small files into hourly files. The last run, in Connect, aggregates the hourly files of all products and curates the result. `sh scripts/check-server.sh` prints the status of the server in each product.
 
-The servers share the refinement work through a lock in the bucket, which needs the conditional writes that `sh scripts/check-s3.sh` checks.
+Only one server aggregates and curates at a time. The servers coordinate through a lock in the bucket, which needs the conditional writes that `sh scripts/check-s3.sh` checks.
 
 ## Versions for this layout
 
