@@ -1,6 +1,6 @@
 # Chronicle setup example
 
-This repository runs Posit Connect, Posit Workbench, and Posit Package Manager on Docker Compose, with Posit Chronicle collecting usage data from all three. It follows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html) in the Chronicle docs. The Chronicle agent built into each product sends its data to one Chronicle server, which stores the data in a bucket. A local store stands in for Amazon Simple Storage Service (S3).
+This repository runs Posit Team (Posit Connect, Posit Workbench, and Posit Package Manager) on Docker Compose, with Posit Chronicle collecting usage data from all three. It follows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html) in the Chronicle docs. The Chronicle agent built into each product sends its data to one Chronicle server, which stores the data in a bucket. A local store stands in for Amazon Simple Storage Service (S3).
 
 Two other READMEs cover variations on this setup:
 
@@ -87,7 +87,7 @@ Edit `.env`, or override a value for one run:
 WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh
 ```
 
-Each product release bundles one version of Chronicle, and its agent runs that version. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Chronicle version numbers went from 2026.06.1 to 1.x, so Chronicle 2026.06.1 is older than 1.2.0.
+Each product release bundles one version of Chronicle, and its agent runs that version. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09.
 
 Two products need an extra setting before 2026.11:
 
@@ -173,9 +173,9 @@ The usage report reads 12 months of daily data. If you set `CHRONICLE_S3STORAGE_
 
 ### Permissions
 
-The Chronicle server and the usage report need different permissions, which [AWS S3 storage](https://docs.posit.co/chronicle/appendix/library/aws-s3.html) describes:
+The Chronicle server and the usage report need different permissions:
 
-- The Chronicle server needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. If the bucket uses a Key Management Service (KMS) key, the server also needs `kms:GenerateDataKey` and `kms:Decrypt`.
+- The Chronicle server needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. If the bucket uses a Key Management Service (KMS) key, the server also needs `kms:GenerateDataKey` and `kms:Decrypt`. See [AWS S3 storage](https://docs.posit.co/chronicle/appendix/library/aws-s3.html).
 - Whoever runs the usage report needs only `s3:ListBucket` and `s3:GetObject`, plus `kms:Decrypt` if the bucket uses a KMS key.
 
 The demo has one identity for the server and one for the report, in [config/s3/identities.json](config/s3/identities.json).
@@ -294,7 +294,7 @@ The `chronicle-local.gcfg` file goes in `/etc/rstudio-pm/chronicle/`, with `Envi
 
 ### Settings to leave out
 
-Chronicle stops at startup if its configuration has a key it does not recognize. Under `[Server]`, use only `Enabled`, `Address`, and `SkipTLSVerify`, which every version bundled since the 2026.06 product releases recognizes. Tests of `SkipTLSVerify` covered the Chronicle bundled in Workbench 2026.06.0 (2026.06.1) and Package Manager 2026.09.0 (1.2.0).
+Chronicle stops at startup if its configuration has a key it does not recognize. Under `[Server]`, use `Enabled`, `Address`, and `SkipTLSVerify`, which every version bundled since the 2026.06 product releases recognizes. Tests of `SkipTLSVerify` covered the Chronicle bundled in Workbench 2026.06.0 (2026.06.1) and Package Manager 2026.09.0 (1.2.0).
 
 Leave out `ProductID`. Products before 2026.11 bundle a Chronicle that does not recognize it. On 2026.11 and later, check whether the product already writes one into the configuration it generates: `/etc/rstudio-connect/chronicle/` for Connect, and `/var/lib/rstudio-server/` for Workbench.
 
@@ -368,7 +368,7 @@ A fresh setup shows one partial month. To see more months, run the dashboards ag
 
 ## Moving from the legacy Chronicle agent and server
 
-Before Posit built Chronicle into Connect and Workbench, sites installed it separately, as the `posit-chronicle` server and `posit-chronicle-agent` packages. That setup is legacy. If you still run it, use [legacy-v1/README.md](legacy-v1/README.md) to start a copy in Docker and rehearse moving it to the setup above, one step at a time.
+Before Posit built Chronicle into Connect and Workbench, sites installed it separately, as the `posit-chronicle` server and `posit-chronicle-agent` packages. That setup is legacy. If you still run it, use [legacy-v1/README.md](legacy-v1/README.md) to start that setup in Docker and rehearse moving it to the setup above, one step at a time.
 
 ## Future work
 
