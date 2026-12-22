@@ -10,16 +10,31 @@
 #
 # With -d, restructure compacts only the hours before 01:00 of that day, so for
 # today the script leaves -d out and the server uses the current time.
+#
+# restructure can report errors and still exit with status zero, so the script
+# also checks its output. It runs in every server before it fails.
 set -eu
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 . "$repo_root/scripts/lib.sh"
 
+failed=''
 for service in $(chronicle_servers); do
   echo "==> $service"
+  status=0
   if [ $# -gt 0 ]; then
-    chronicle_cli "$service" restructure -d "$1"
+    output=$(chronicle_cli "$service" restructure -d "$1") || status=$?
   else
-    chronicle_cli "$service" restructure
+    output=$(chronicle_cli "$service" restructure) || status=$?
+  fi
+  printf '%s\n' "$output"
+  if [ "$status" -ne 0 ] || printf '%s\n' "$output" | grep -q '^Errors:'; then
+    failed="$failed $service"
   fi
 done
+
+if [ -n "$failed" ]; then
+  echo "FAIL: errors while refining the data in:$failed" >&2
+  echo "      If the error says the lock is held, wait a few minutes and run this again." >&2
+  exit 1
+fi
