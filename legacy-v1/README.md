@@ -151,7 +151,7 @@ These values are untested, because this repository runs only Docker Compose.
 sh legacy-v1/scripts/migrate-step.sh workbench-a
 ```
 
-The script does the same as for Connect, with the Workbench settings from [config/workbench-a/](../config/workbench-a/) and `Environment = "dept-a"`. It also checks the Chronicle log that Workbench writes, `/var/log/rstudio/rstudio-server/chronicle.log`, for `failed to run collector`.
+The script does the same as for Connect, with the Workbench settings from [config/workbench-a/](../config/workbench-a/) and `Environment = "dept-a"`. It also checks the Chronicle log that Workbench writes, `/var/log/rstudio/rstudio-server/chronicle.log`, for `failed to run collector`, and the log of Workbench itself for signs that Chronicle stopped at startup.
 
 Workbench B keeps sending to V1 until the next step, so both servers are in use, and each host sends to exactly one of them:
 

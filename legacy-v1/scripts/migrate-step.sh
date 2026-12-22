@@ -30,7 +30,7 @@ fail() {
 
 # Lines in a product's logs that mean its Chronicle didn't start. The product
 # itself keeps running, so its healthcheck doesn't show this.
-startup_error='Chronicle exited with error|Failed to start Chronicle|failed to run collector'
+startup_error='Chronicle exited with error|Failed to start Chronicle|failed to run collector|failed to start services|Stopping attempts to launch .*chronicle'
 
 # Prints one inventory row for a service, from commands a real host would run.
 inventory_row() {
