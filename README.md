@@ -148,7 +148,7 @@ CHRONICLE_S3STORAGE_ENDPOINT=http://s3:8333
 
 The product hosts need only network access to port 5252 on the server. Only the server and whoever runs the usage report need access to the bucket.
 
-For TLS between the agents and the server, see [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html). Every bundled Chronicle since 2026.06.1 recognizes `SkipTLSVerify`. The demo sends over plain HTTP and does not test TLS.
+For TLS between the agents and the server, see [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html). By default, the agent does not verify the certificate of the server, and that page describes how to turn verification on. The demo sends over plain HTTP and does not test TLS.
 
 With a separate server, you choose its Chronicle version independently of the product releases. Content types on Connect content hits need server version 1.7.0 or later and a Connect release that sends them, such as 2026.11.1. The S3 encryption settings need server version 1.9.0 or later.
 
