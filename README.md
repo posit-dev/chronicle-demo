@@ -71,6 +71,19 @@ Package Manager (shared) ─ built-in Chronicle agent ──┘           (own c
 
 With `--no-server`, there is no Chronicle server container. The built-in Chronicle of each product runs as both agent and server, and writes directly to the bucket.
 
+## Demo shortcuts
+
+The demo makes some choices to stay small and show data quickly. Do not copy these to production servers:
+
+- Server layout: The demo runs the Chronicle server in its own container. By default, the Chronicle on every host writes to the same [shared file system](https://docs.posit.co/chronicle/appendix/library/shared-filesystem.html) or [S3 bucket](https://docs.posit.co/chronicle/appendix/library/aws-s3.html). If shared storage does not suit your site, run [one server](https://docs.posit.co/chronicle/appendix/library/server-agent.html) on a product host, or on Kubernetes with the Helm chart.
+- Raw data: `check-data.sh` and some example commands read `private/` and `hourly/`. Chronicle uses [these directories](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) internally, so do not read them directly. To check that data arrives, run `chronicle status`. For reporting, use `curated/` or `daily/`.
+- Early curation: `refine.sh` runs an undocumented command. Let the server prepare the data each day.
+- Test objects: `check-s3.sh` writes test objects to the Chronicle bucket. Only Chronicle should write to a production bucket.
+- Scrape intervals: The demo collects data every 10 seconds. Leave the [intervals](#connect) at their defaults.
+- Credentials: The demo uses fixed passwords and S3 keys, and the [interactive example](#interactively-in-workbench) sets keys in the R session. On AWS, use [IAM roles](https://docs.posit.co/chronicle/appendix/library/aws-s3.html#configure-aws-credentials).
+- Network access: The agents send over plain HTTP, and the S3 file browser has no login. Use HTTPS with certificate verification, and restrict access to the [Connect metrics port](https://docs.posit.co/connect/admin/operational-metrics/), 3232, which needs no login.
+- Dashboard access: Anyone who can sign in to Connect can open the published dashboards, which list individual users. Limit them to the people who need them.
+
 ## Versions
 
 The [.env](.env) file sets every version:
