@@ -13,9 +13,9 @@ product=${1:?usage: product-entrypoint.sh connect|workbench|package-manager}
 
 # Package Manager's image runs as rstudio-pm, not root.
 if [ "$(id -u)" -eq 0 ]; then
-  state_dir=/var/lib/chronicle-example
+  state_dir=/var/lib/chronicle-demo
 else
-  state_dir=$HOME/.chronicle-example
+  state_dir=$HOME/.chronicle-demo
 fi
 mkdir -p "$state_dir"
 

@@ -89,7 +89,7 @@ json_field() {
 compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
   export PRODUCT_ARCH COMPOSE_FILE
-  docker compose -p chronicle-example --env-file "$repo_root/.env" "$@"
+  docker compose -p chronicle-demo --env-file "$repo_root/.env" "$@"
 }
 
 # Prints the services that run a Chronicle server: every product when

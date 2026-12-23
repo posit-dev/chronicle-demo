@@ -30,7 +30,7 @@ xsrf=$(awk '$6 == "RSC-XSRF" { print $7 }' "$jar")
 
 guid=$(curl -fsS -b "$jar" -H "X-RSC-XSRF: $xsrf" "$connect/__api__/v1/user" | json_field guid)
 key=$(curl -fsS -b "$jar" -H "X-RSC-XSRF: $xsrf" -X POST -H 'Content-Type: application/json' \
-  -d '{"name":"chronicle-example"}' \
+  -d '{"name":"chronicle-demo"}' \
   "$connect/__api__/v1/users/$guid/keys" | json_field key)
 if [ -z "$key" ]; then
   echo "couldn't create an API key for the Connect administrator" >&2

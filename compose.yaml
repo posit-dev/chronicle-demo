@@ -201,5 +201,5 @@ volumes:
   # may not load in another. It's external so that scripts/stop.sh keeps it, and
   # scripts/run-report.sh creates it.
   report-library:
-    name: chronicle-example_report-library-${R_VERSION}
+    name: chronicle-demo_report-library-${R_VERSION}
     external: true

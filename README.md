@@ -1,4 +1,4 @@
-# Chronicle setup example
+# Chronicle demo
 
 This repository runs Posit Team (Posit Connect, Posit Workbench, and Posit Package Manager) on Docker Compose, with Posit Chronicle collecting usage data from all three. It follows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html) in the Chronicle docs. The Chronicle agent built into each product sends its data to one Chronicle server, which stores the data in a bucket. A local store stands in for Amazon Simple Storage Service (S3).
 
@@ -109,7 +109,7 @@ Two products need an extra setting before 2026.11:
 
 Docker publishes the ports on `127.0.0.1` only. The API key of the Connect administrator is in `.state/connect-admin-key`.
 
-`sh scripts/stop.sh` stops everything and removes its data. It keeps the R packages that the usage report installs, which are in the `chronicle-example_report-library-<R version>` Docker volume. To remove that volume too, use `docker volume rm`.
+`sh scripts/stop.sh` stops everything and removes its data. It keeps the R packages that the usage report installs, which are in the `chronicle-demo_report-library-<R version>` Docker volume. To remove that volume too, use `docker volume rm`.
 
 These scripts check a running setup, and each exits with an error when its check fails:
 

@@ -54,7 +54,7 @@ Every script sets `repo_root` from its own path, then sources `scripts/lib.sh`. 
 
 - loads `.env`, keeping any value already set in the environment, as Docker Compose does, so `WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh` overrides one run
 - defaults `COMPOSE_FILE` to `compose.yaml`
-- defines `compose()`, which runs `docker compose -p chronicle-example` with `PRODUCT_ARCH` set for the product images
+- defines `compose()`, which runs `docker compose -p chronicle-demo` with `PRODUCT_ARCH` set for the product images
 - has the license check and `check_connect_config`, which stops `start.sh` when `CONNECT_VERSION` is before 2026.11 and Connect's `chronicle-local.gcfg` still has `[Server] Enabled = false`
 
 `stop.sh` handles both setups because `all_compose_files` returns every compose file that exists. It leaves out the no-server overlay, which only removes the server from the main setup.
