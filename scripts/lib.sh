@@ -3,6 +3,10 @@
 # this one.
 : "${repo_root:?set repo_root before sourcing lib.sh}"
 
+# The Docker Compose project name. stop.sh also finds the project's containers,
+# volumes, and networks by it.
+project_name=chronicle-demo
+
 # Loads .env into the shell, keeping any value already set in the environment,
 # which is how Docker Compose treats the same file.
 load_env() {
@@ -93,7 +97,7 @@ compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
   COMPOSE_IGNORE_ORPHANS=true
   export PRODUCT_ARCH COMPOSE_FILE COMPOSE_IGNORE_ORPHANS
-  docker compose -p chronicle-demo --env-file "$repo_root/.env" "$@"
+  docker compose -p "$project_name" --env-file "$repo_root/.env" "$@"
 }
 
 # Prints the services that run a Chronicle server: every product when

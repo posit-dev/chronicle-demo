@@ -13,7 +13,7 @@ fi
 
 # Compose warns when there is nothing to remove, as on a first start, so this
 # stops here unless Docker has something from the project.
-project=label=com.docker.compose.project=chronicle-demo
+project=label=com.docker.compose.project=$project_name
 found=$(docker ps -aq --filter "$project" &&
   docker volume ls -q --filter "$project" &&
   docker network ls -q --filter "$project")
