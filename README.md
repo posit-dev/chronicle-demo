@@ -20,9 +20,7 @@ The demo can also run [without a separate server](#without-a-separate-server), s
    sh scripts/start.sh --no-server
    ```
 
-   The remaining steps are the same for both.
-
-   The first start pulls the images and takes several minutes. When it finishes, it prints the URLs and logins.
+   The remaining steps are the same for both. The first start pulls the images and takes several minutes. When it finishes, it prints the URLs and logins.
 4. Sign in to Workbench A at http://localhost:8787 and Workbench B at http://localhost:8788 as `demo` with the password `chronicle-demo`. Start an R session on each, and install a package in one of them:
 
    ```r
@@ -171,7 +169,7 @@ With `sh scripts/start.sh --no-server`, the built-in Chronicle of each product r
 - Every product host needs credentials that can write to and delete from the bucket.
 - Each server runs the Chronicle version that its product bundles.
 
-Only the default versions in [.env](.env) are tested with this layout. Older releases can stop Chronicle at startup.
+Only the default versions in [.env](.env) are tested in the demo setup with this layout.
 
 The [no-server/compose.yaml](no-server/compose.yaml) file leaves out the `chronicle-server` container and replaces the `chronicle-local.gcfg` file of each product. In the replacement files, such as [no-server/config/connect/chronicle-local.gcfg](no-server/config/connect/chronicle-local.gcfg), these sections take the place of the `[Server]` section shown in [Product settings](#product-settings):
 
