@@ -250,10 +250,10 @@ On real servers, wait until the first hosts have sent to V2 for a few weeks. Con
 
 ## What this rehearsal showed
 
-The steps above ran on Connect and Workbench 2026.06.0 and Package Manager 2026.09.0, sending to a 1.11.1 server. The settings they need are in the [main README](../README.md#product-settings), with the releases each was tested on. The rehearsal also showed these results:
+The steps above ran on Connect and Workbench 2026.06.0 and Package Manager 2026.09.0, sending to a 1.11.3 server. The settings they need are in the [main README](../README.md#product-settings), with the releases each was tested on. The rehearsal also showed these results:
 
-- Agents bundled in 2026.06 (Chronicle 2026.06.1) and the Package Manager agent (1.2.0) work with the 1.11.1 server.
-- Workbench reads `chronicle-local.gcfg` from `/etc/rstudio/` on both 2026.06.0 and 2026.11.1.
+- Agents bundled in 2026.06 (Chronicle 2026.06.1) and the Package Manager agent (1.2.0) work with the 1.11.3 server.
+- Workbench reads `chronicle-local.gcfg` from `/etc/rstudio/` on 2026.06.0, 2026.11.1, and 2026.12.1.
 - `Environment` set on 2026.06 products reaches the curated data, so the two Workbench servers show as `dept-a` and `dept-b`.
 - Package Manager 2026.09 keeps its Chronicle running as an agent only, with no extra setting.
 - An unknown key in the Connect 2026.06 `chronicle-local.gcfg` shows in the Connect log only as `Chronicle exited with error: exit status 1`, followed by `Failed to start Chronicle`.

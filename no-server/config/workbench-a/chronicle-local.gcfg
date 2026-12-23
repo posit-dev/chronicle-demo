@@ -24,6 +24,6 @@ Endpoint = http://s3:8333
 APIScrapeInterval = 10s
 MetricsScrapeInterval = 10s
 ; The address Chronicle listens on for session events: the host and port of
-; otel-logs-endpoint. Workbench before 2026.11 copies the whole URL here, and
-; the Chronicle it bundles can't listen on a URL.
+; otel-logs-endpoint. Workbench copies the whole URL here, and the Chronicle
+; bundled before 2026.11 can't listen on a URL.
 LogOTLPEndpoint = 127.0.0.1:5959

@@ -72,10 +72,10 @@ The [.env](.env) file sets every version:
 
 | Variable | Default | What it sets |
 |---|---|---|
-| `CONNECT_VERSION` | 2026.11.1 | the `posit/connect` image |
-| `WORKBENCH_VERSION` | 2026.11.1 | the `posit/workbench` image, for both Workbench servers |
-| `PACKAGE_MANAGER_VERSION` | 2026.11.2 | the `posit/package-manager` image |
-| `CHRONICLE_SERVER_VERSION` | 1.11.1 | the `ghcr.io/posit-dev/chronicle` server image |
+| `CONNECT_VERSION` | 2026.12.0 | the `posit/connect` image |
+| `WORKBENCH_VERSION` | 2026.12.1 | the `posit/workbench` image, for both Workbench servers |
+| `PACKAGE_MANAGER_VERSION` | 2026.12.0 | the `posit/package-manager` image |
+| `CHRONICLE_SERVER_VERSION` | 1.11.3 | the `ghcr.io/posit-dev/chronicle` server image |
 | `SEAWEEDFS_VERSION` | 4.57 | the S3 stand-in |
 | `AWS_CLI_VERSION` | 2.43.7 | the AWS CLI that the scripts use |
 | `R_VERSION` | 4.6.2 | the `rocker/r-ver` image that runs the usage report |
@@ -87,7 +87,7 @@ Edit `.env`, or override a value for one run:
 WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh
 ```
 
-Each product release bundles one version of Chronicle, and its agent runs that version. The default releases all bundle Chronicle 1.6.0. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Chronicle 2026.06.1 is older than 1.2.0, because Chronicle version numbers went from 2026.06.1 to 1.x.
+Each product release bundles one version of Chronicle, and its agent runs that version. Of the default releases, Connect bundles Chronicle 1.11.2, Workbench bundles 1.10.0, and Package Manager bundles 1.11.1. Connect and Workbench include Chronicle from 2026.06, and Package Manager from 2026.09. Chronicle 2026.06.1 is older than 1.2.0, because Chronicle version numbers went from 2026.06.1 to 1.x.
 
 Two products need an extra setting before 2026.11:
 
@@ -245,7 +245,7 @@ On those releases, set `Enabled = true` under `[Server]` and keep `Address`. Chr
 | 2026.10.0 | 1.3.0 | `true` |
 | 2026.11.0 and later | 1.6.0 and later | `false` |
 
-Tests covered both settings on Connect 2026.06.1, 2026.07.0, 2026.08.1, 2026.09.0, 2026.10.0, and 2026.11.0.
+Tests covered both settings on Connect 2026.06.1, 2026.07.0, 2026.08.1, 2026.09.0, 2026.10.0, and 2026.11.0. The `false` setting was also tested on 2026.12.0.
 
 ### Workbench
 
@@ -272,11 +272,11 @@ Workbench A and Workbench B differ only in `Environment`. If Workbench runs on m
 
 #### Session events and LogOTLPEndpoint
 
-Workbench before 2026.11 copies the `otel-logs-endpoint` URL into the configuration it generates for Chronicle. The Chronicle it bundles, 2026.06.1, then stops its collector with the error `too many colons in address`, and no Workbench data reaches the server. The `LogOTLPEndpoint` line replaces the copied URL. On 2026.11 and later, the line is harmless.
+Workbench copies the `otel-logs-endpoint` URL into the configuration it generates for Chronicle. In releases before 2026.11, the bundled Chronicle, 2026.06.1, then stops its collector with the error `too many colons in address`, and no Workbench data reaches the server. The `LogOTLPEndpoint` line replaces the copied URL. On 2026.11 and later, the line is harmless.
 
 Keep the full URL, with `/v1/logs`, in `otel-logs-endpoint`. Do not move the URL to `otel-endpoint`, because Workbench 2026.10 and later then loses session events.
 
-Tests of these settings covered Workbench 2026.06.0, 2026.07.1, 2026.08.2, 2026.09.0, 2026.10.1, and 2026.11.1. On each, Chronicle ran and the events of a new session reached the server.
+Tests of these settings covered Workbench 2026.06.0, 2026.07.1, 2026.08.2, 2026.09.0, 2026.10.1, 2026.11.1, and 2026.12.1. On each, Chronicle ran and the events of a new session reached the server.
 
 ### Package Manager
 

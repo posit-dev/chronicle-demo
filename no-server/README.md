@@ -56,7 +56,7 @@ Every product host needs the permissions that [Permissions](../README.md#permiss
 ## Compared with a separate server
 
 - Every product host has credentials that can write to and delete from the bucket. With a separate server, only the server has them.
-- Each server runs the Chronicle version that its product bundles, which is 1.6.0 in the 2026.11 releases. Content types on Connect content hits need 1.7.0, and the S3 encryption settings need 1.9.0, so neither is available in this layout with those releases.
+- Each server runs the Chronicle version that its product bundles, so the products can run different versions. Content types on Connect content hits need 1.7.0, and the S3 encryption settings need 1.9.0. The 2026.11 releases bundle 1.6.0, which has neither. Connect 2026.12.0 (1.11.2), Workbench 2026.12.1 (1.10.0), and Package Manager 2026.12.0 (1.11.1) are new enough for both.
 - You run one fewer service.
 
 ## Refining the data
@@ -77,7 +77,7 @@ Products that bundle Chronicle 2026.06.1 cannot use the local S3 stand-in. That 
 | Workbench 2026.11.1 and later | 1.6.0 and later | yes |
 | Package Manager 2026.09.0 and later | 1.2.0 and later | yes |
 
-Tests of this layout covered Connect 2026.11.1, Workbench 2026.11.1, and Package Manager 2026.11.2. Data from every product reached the bucket, and the curated data had users and sessions from both departments. Package Manager 2026.09.0 also stored its data in the bucket. Connect 2026.06.0 and Workbench 2026.10.1 stopped Chronicle on `Endpoint`. The other rows of the table follow from the bundled version and were not tested.
+Tests of this layout covered two sets of releases: Connect 2026.11.1, Workbench 2026.11.1, and Package Manager 2026.11.2, then Connect 2026.12.0, Workbench 2026.12.1, and Package Manager 2026.12.0. With both sets, data from every product reached the bucket, and the curated data had users and sessions from both departments. On Connect 2026.12.0, content hits also had content types. Package Manager 2026.09.0 also stored its data in the bucket. Connect 2026.06.0 and Workbench 2026.10.1 stopped Chronicle on `Endpoint`. The other rows of the table follow from the bundled version and were not tested.
 
 When Chronicle stops this way, Connect logs only `Failed to start Chronicle: Chronicle failed to become ready: timeout waiting for Chronicle socket`. To see the error from Chronicle itself, run this command in the Connect container as the `posit-chronicle` user:
 
