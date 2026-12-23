@@ -37,7 +37,7 @@ On real hosts, you create the keys that V1 needs. Here, `legacy-v1/scripts/creat
 
 V2 needs neither.
 
-`sh legacy-v1/scripts/check-v1.sh` prints the status of the V1 server, which lists each host and when the server last heard from it. `sh legacy-v1/scripts/check-v1.sh --host workbench-a` passes when that host sent data in the last 3 minutes.
+`sh legacy-v1/scripts/check-v1.sh` prints the status of the V1 server, which lists each host and when the server last heard from it. `sh legacy-v1/scripts/check-v1.sh --host workbench-a` passes when that host sent data in the last 3 minutes. After `start.sh` finishes, wait a minute before running either command, because the V1 agents need time to send their first data.
 
 ## The move
 
@@ -48,7 +48,7 @@ Follow two rules throughout the move:
 - Each host sends to one Chronicle server at a time.
 - The V1 and V2 servers run side by side only while hosts move.
 
-Run each step below with `sh legacy-v1/scripts/migrate-step.sh <step>`. Run the steps in order. Each one is safe to rerun. The section for each step says what the script does and what to do on a real host instead.
+Run each step below with `sh legacy-v1/scripts/migrate-step.sh <step>`. Run the steps in order. Each one is safe to rerun, but step 2 reports a failure if you rerun it after moving a host (see [step 2](#step-2-build-the-v2-server-beside-v1)). The section for each step says what the script does and what to do on a real host instead.
 
 ### Step 1: Take inventory
 
@@ -79,7 +79,7 @@ On an IPv6-only network, move one host first as a test. The built-in Chronicle r
 sh legacy-v1/scripts/migrate-step.sh v2-server
 ```
 
-The script starts the S3 stand-in, creates the `chronicle-v2` bucket, and starts the V2 server, leaving V1 running. It then runs `scripts/check-s3.sh` and `scripts/check-server.sh`. Last, it uses `check-v1.sh --host` to check that Connect and both Workbench servers still send to V1. It exits with an error if any check fails.
+The script starts the S3 stand-in, creates the `chronicle-v2` bucket, and starts the V2 server, leaving V1 running. It then runs `scripts/check-s3.sh` and `scripts/check-server.sh`. Last, it uses `check-v1.sh --host` to check that Connect and both Workbench servers still send to V1. It exits with an error if any check fails. If you rerun this step after moving a host, the V1 check fails for that host, because it now sends to V2. That failure is expected.
 
 V2 gets a new bucket, because V2 does not read V1 data and two Chronicle servers writing to the same storage can overwrite each other's files. If the new server does not work, remove it and its bucket. Rolling back needs nothing else.
 
@@ -226,6 +226,8 @@ sh legacy-v1/scripts/migrate-step.sh check
 ```
 
 The script runs `scripts/check-server.sh`, `scripts/check-data.sh`, and `scripts/refine.sh`, then `scripts/check-report.sh --sessions`, which checks that the curated user list and session counts have rows for both `dept-a` and `dept-b`.
+
+The report step can print that the `connect/content_hits_totals_by_user` and `connect_content_published` datasets are not found. This is expected if nobody has published or opened content in Connect during the rehearsal, and the check still passes.
 
 On real servers, objects appear under `private/` in the bucket within minutes. After the first full day, they also appear under `daily/` and `curated/`, and the usage report has data to show.
 

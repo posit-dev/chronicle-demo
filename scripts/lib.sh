@@ -86,9 +86,13 @@ json_field() {
   sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
 }
 
+# During the legacy migration, scripts that load only compose.yaml would warn that
+# the V1 server is an orphan and suggest removing it. COMPOSE_IGNORE_ORPHANS
+# hides that warning.
 compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
-  export PRODUCT_ARCH COMPOSE_FILE
+  COMPOSE_IGNORE_ORPHANS=true
+  export PRODUCT_ARCH COMPOSE_FILE COMPOSE_IGNORE_ORPHANS
   docker compose -p chronicle-demo --env-file "$repo_root/.env" "$@"
 }
 
