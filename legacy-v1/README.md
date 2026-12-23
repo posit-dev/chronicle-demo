@@ -229,7 +229,7 @@ The script runs `scripts/check-server.sh`, `scripts/check-data.sh`, and `scripts
 
 The report step can print that the `connect/content_hits_totals_by_user` and `connect_content_published` datasets are not found. This is expected if nobody has published or opened content in Connect during the rehearsal, and the check still passes.
 
-On real servers, objects appear under `private/` in the bucket within minutes. After the first full day, they also appear under `daily/` and `curated/`, and the usage report has data to show.
+On real servers, run `chronicle status` on the V2 server. Within minutes, it lists each host that sends data and shows when the server last stored data. After the first full day, objects appear under `daily/` and `curated/` in the bucket, and the usage report has data to show.
 
 ### Step 8: Retire V1
 

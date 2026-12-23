@@ -73,10 +73,10 @@ With `--no-server`, there is no Chronicle server container. The built-in Chronic
 
 ## Demo shortcuts
 
-The demo makes some choices to stay small and show data quickly. Do not copy these to production servers:
+The demo makes some choices to stay small and show data quickly. Each item says what to do in production instead:
 
-- Server layout: The demo runs the Chronicle server in its own container. By default, the Chronicle on every host writes to the same [shared file system](https://docs.posit.co/chronicle/appendix/library/shared-filesystem.html) or [S3 bucket](https://docs.posit.co/chronicle/appendix/library/aws-s3.html). If shared storage does not suit your site, run [one server](https://docs.posit.co/chronicle/appendix/library/server-agent.html) on a product host, or on Kubernetes with the Helm chart.
-- Raw data: `check-data.sh` and some example commands read `private/` and `hourly/`. Chronicle uses [these directories](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) internally, so do not read them directly. To check that data arrives, run `chronicle status`. For reporting, use `curated/` or `daily/`.
+- Server layout: The demo runs a separate Chronicle server unless you use `--no-server`. In production, first consider configuring the Chronicle on every host to write to the same [shared file system](https://docs.posit.co/chronicle/appendix/library/shared-filesystem.html) or [S3 bucket](https://docs.posit.co/chronicle/appendix/library/aws-s3.html), with [no separate server](#without-a-separate-server). If shared storage does not suit your site, run [one server](https://docs.posit.co/chronicle/appendix/library/server-agent.html) on a product host or a container platform.
+- Raw data: `check-data.sh` reads `private/` and `hourly/`. Chronicle uses [these directories](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) internally, so do not read them directly. To check that data arrives, run `chronicle status`. For reporting, use `curated/` or `daily/`.
 - Early curation: `refine.sh` runs an undocumented command. Let the server prepare the data each day.
 - Test objects: `check-s3.sh` writes test objects to the Chronicle bucket. Only Chronicle should write to a production bucket.
 - Scrape intervals: The demo collects data every 10 seconds. Leave the [intervals](#connect) at their defaults.
@@ -225,7 +225,7 @@ The usage report reads 12 months of daily data. If you set `CHRONICLE_S3STORAGE_
 
 The Chronicle server and the usage report need different permissions:
 
-- The Chronicle server needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject`, and `s3:DeleteObject` on its objects. If the bucket uses a Key Management Service (KMS) key, the server also needs `kms:GenerateDataKey` and `kms:Decrypt`. See [AWS S3 storage](https://docs.posit.co/chronicle/appendix/library/aws-s3.html).
+- The Chronicle server needs `s3:ListBucket` on the bucket, and `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject`, and `s3:AbortMultipartUpload` on its objects. If the bucket uses a Key Management Service (KMS) key, the server also needs `kms:GenerateDataKey` and `kms:Decrypt`. See [AWS S3 storage](https://docs.posit.co/chronicle/appendix/library/aws-s3.html).
 - Whoever runs the usage report needs only `s3:ListBucket` and `s3:GetObject`, plus `kms:Decrypt` if the bucket uses a KMS key.
 
 The demo has one identity for the server and one for the report, in [config/s3/identities.json](config/s3/identities.json).
@@ -236,7 +236,7 @@ The demo has one identity for the server and one for the report, in [config/s3/i
 
 | In the demo | On Amazon S3 |
 |---|---|
-| `sh scripts/aws.sh s3 ls s3://chronicle-v2/private/ --recursive` | `aws s3 ls s3://<bucket>/private/ --recursive` |
+| `sh scripts/aws.sh s3 ls s3://chronicle-v2/daily/ --recursive` | `aws s3 ls s3://<bucket>/daily/ --recursive` |
 | `sh scripts/aws.sh s3api get-bucket-lifecycle-configuration --bucket chronicle-v2` | `aws s3api get-bucket-lifecycle-configuration --bucket <bucket>` |
 | set up by `s3-setup` | `aws s3api put-bucket-lifecycle-configuration --bucket <bucket> --lifecycle-configuration file://config/s3/lifecycle.json` |
 | `sh scripts/aws.sh --as reports s3 ls s3://chronicle-v2/` | the same command with the credentials of the report reader |
