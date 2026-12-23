@@ -257,5 +257,5 @@ The steps above ran on Connect and Workbench 2026.06.0 and Package Manager 2026.
 - `Environment` set on 2026.06 products reaches the curated data, so the two Workbench servers show as `dept-a` and `dept-b`.
 - Package Manager 2026.09 keeps its Chronicle running as an agent only, with no extra setting.
 - An unknown key in the Connect 2026.06 `chronicle-local.gcfg` shows in the Connect log only as `Chronicle exited with error: exit status 1`, followed by `Failed to start Chronicle`.
-- In the demo, the V1 server used 31 mebibytes (MiB) of memory and the V2 server 56 MiB, each under 2% of one CPU.
+- In the demo, the V1 server used 31 mebibytes (MiB) of memory and the V2 server, then at 1.11.1, used 56 MiB, each under 2% of one CPU.
 - This rehearsal did not check whether Connect 2026.06 gives content hits a content type, because nobody published content.
