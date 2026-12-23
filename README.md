@@ -2,20 +2,25 @@
 
 This repository runs Posit Team (Posit Connect, Posit Workbench, and Posit Package Manager) on Docker Compose, with Posit Chronicle collecting usage data from all three. It follows the [Separate Agent and Server Deployment](https://docs.posit.co/chronicle/appendix/library/server-agent.html) in the Chronicle docs. The Chronicle agent built into each product sends its data to one Chronicle server, which stores the data in a bucket. A local store stands in for Amazon Simple Storage Service (S3).
 
-Two other READMEs cover variations on this setup:
-
-- [no-server/README.md](no-server/README.md) runs the demo without the separate server. Each product stores its own data in the same bucket.
-- [legacy-v1/README.md](legacy-v1/README.md) starts the legacy, separately installed Chronicle and rehearses moving off it.
+The demo can also run [without a separate server](#without-a-separate-server), so that each product stores its own data in the bucket. To move off the legacy, separately installed Chronicle, see [legacy-v1/README.md](legacy-v1/README.md).
 
 ## Quick start
 
 1. Install Docker with Docker Compose 2.24 or later, on macOS or Linux, amd64 or arm64. Give Docker at least 4 GB of memory. Allow network access to Docker Hub, `ghcr.io`, GitHub, and CRAN.
 2. Put a license file for each product in `licenses/` (see [licenses/README.md](licenses/README.md)). Workbench session data needs the Monitoring feature in the Workbench license.
-3. Start everything:
+3. Start everything, with the separate Chronicle server:
 
    ```sh
    sh scripts/start.sh
    ```
+
+   Or start it [without a separate server](#without-a-separate-server):
+
+   ```sh
+   sh scripts/start.sh --no-server
+   ```
+
+   The remaining steps are the same for both.
 
    The first start pulls the images and takes several minutes. When it finishes, it prints the URLs and logins.
 4. Sign in to Workbench A at http://localhost:8787 and Workbench B at http://localhost:8788 as `demo` with the password `chronicle-demo`. Start an R session on each, and install a package in one of them:
@@ -66,6 +71,8 @@ Package Manager (shared) ─ built-in Chronicle agent ──┘           (own c
 - SeaweedFS, an S3-compatible store, stands in for Amazon S3.
 - Two Workbench servers stand in for two departments. The value in parentheses is the `Environment` setting of each product server (see [Data per department](#data-per-department)).
 
+With `--no-server`, there is no Chronicle server container. The built-in Chronicle of each product runs as both agent and server, and writes directly to the bucket.
+
 ## Versions
 
 The [.env](.env) file sets every version:
@@ -96,7 +103,7 @@ Two products need an extra setting before 2026.11:
 
 ## Scripts
 
-`sh scripts/start.sh` always starts clean: it removes the containers and data of any earlier run, including a run of the legacy setup. Starts after the first take about 30 seconds. When the script finishes, it prints the logins:
+`sh scripts/start.sh` always starts clean: it removes the containers and data of any earlier run, including a run of the legacy setup. Starts after the first take about 30 seconds. With `--no-server`, it starts the demo [without a separate server](#without-a-separate-server), and the other scripts use that layout until you run `start.sh` without the option. When the script finishes, it prints the logins:
 
 ```text
   Service               URL                                          Login
@@ -115,7 +122,7 @@ These scripts check a running setup, and each exits with an error when its check
 
 - `sh scripts/check-data.sh` copies `private/` and `hourly/` from the bucket and prints the metrics, hosts, and `Environment` values it finds. It passes once data has arrived from all three products, from both Workbench servers, and for all three `Environment` values.
 - `sh scripts/check-data.sh --host workbench-b --env dept-b --metric pwb_` checks the data of one host.
-- `sh scripts/check-server.sh` runs `chronicle status` in the server, which shows where the server stores data and which hosts send to it.
+- `sh scripts/check-server.sh` runs `chronicle status` in the server, which shows where the server stores data and which hosts send to it. Without a separate server, it runs in every product.
 - `sh scripts/check-s3.sh` checks that the store supports what the server needs, including conditional writes.
 
 Shortly after 06:00 Coordinated Universal Time (UTC), the server prepares the data of the previous day for the reports. It aggregates the hourly files into daily files in `daily/`, then curates the daily files into report datasets in `curated/`. [Data Management](https://docs.posit.co/chronicle/appendix/library/chronicle-data.html) describes both steps. `refine.sh` runs them immediately for one day:
@@ -125,7 +132,7 @@ sh scripts/refine.sh              # today (UTC), including the current hour
 sh scripts/refine.sh 2026-12-14   # a given day
 ```
 
-`refine.sh` runs `chronicle restructure`, which Chronicle does not document. Use it only in the demo. If you run it for today and then create more data, run it again, because the server does not aggregate a day that already has daily files.
+`refine.sh` runs `chronicle restructure` in the server, or in every product without a separate server. Chronicle does not document this command. Use it only in the demo. If you run it for today and then create more data, run it again, because the server does not aggregate a day that already has daily files.
 
 To apply an edited product configuration file, run `sh scripts/compose.sh restart <service>`. `scripts/compose.sh` runs `docker compose` with the settings the other scripts use.
 
@@ -155,6 +162,38 @@ With a separate server, you choose its Chronicle version independently of the pr
 The same image runs on any container platform, and the `posit-chronicle` Helm chart (0.6.0 and later) deploys it on Kubernetes. If your hosts cannot pull from `ghcr.io`, mirror the image into a private registry.
 
 The server can also run on one of the product hosts, as the [public docs](https://docs.posit.co/chronicle/appendix/library/server-agent.html) describe, with the Chronicle version that product bundles. From Connect 2026.11, Connect stops Chronicle if its agent is turned off, so a Connect host that runs the server keeps its agent on. The demo does not run this layout.
+
+## Without a separate server
+
+With `sh scripts/start.sh --no-server`, the built-in Chronicle of each product runs its own server beside its agent and stores its data in the bucket. The reports still show all products together. Compared with a separate server:
+
+- You run one fewer service.
+- Every product host needs credentials that can write to and delete from the bucket.
+- Each server runs the Chronicle version that its product bundles.
+
+Only the default versions in [.env](.env) are tested with this layout. Older releases can stop Chronicle at startup.
+
+The [no-server/compose.yaml](no-server/compose.yaml) file leaves out the `chronicle-server` container and replaces the `chronicle-local.gcfg` file of each product. In the replacement files, such as [no-server/config/connect/chronicle-local.gcfg](no-server/config/connect/chronicle-local.gcfg), these sections take the place of the `[Server]` section shown in [Product settings](#product-settings):
+
+```ini
+[Server]
+Enabled = true
+
+[LocalStorage]
+Enabled = false
+
+[S3Storage]
+Enabled = true
+Bucket = chronicle-v2
+Region = us-east-1
+Endpoint = http://s3:8333
+```
+
+- Leave out `Address` under `[Server]`, so that the agent sends to the server in its own product.
+- Leave out `Endpoint` on Amazon S3, as with the separate server.
+- Keep the other product settings the same, including `LocalStorageEnabled = true` for Connect.
+- Give each product host the [permissions](#permissions) of the Chronicle server. The demo sets `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` on each product container. On AWS, use an IAM role instead.
+- On a container platform, keep the directory that has the server ID on persistent storage: `/etc/rstudio-connect/chronicle/` for Connect, `/var/lib/rstudio-server/` for Workbench, and `/etc/rstudio-pm/chronicle/` for Package Manager.
 
 ## Storage
 
