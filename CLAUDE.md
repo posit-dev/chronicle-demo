@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-A Docker Compose demo of Posit Team (Connect, two Workbench servers, Package Manager) where each product's built-in Chronicle agent sends to one separate Chronicle server, which stores data in a SeaweedFS bucket standing in for S3. A second, legacy setup in `legacy-v1/` runs the separately installed V1 Chronicle server and agent, and rehearses moving off them step by step. [README.md](README.md), [no-server/README.md](no-server/README.md), and [legacy-v1/README.md](legacy-v1/README.md) are the user-facing documentation, and they record which product and Chronicle versions each setting was tested on. They link to the [Chronicle docs](https://docs.posit.co/chronicle/) and the [chronicle.reports README](https://github.com/posit-dev/chronicle-reports) for anything those already cover, rather than repeating it.
+A Docker Compose demo of Posit Team (Connect, two Workbench servers, Package Manager) where each product's built-in Chronicle agent sends to one separate Chronicle server, which stores data in a SeaweedFS bucket standing in for S3. A second, legacy setup in `legacy-v1/` runs the separately installed V1 Chronicle server and agent, and rehearses moving off them step by step. [README.md](README.md), which also covers the no-server layout, and [legacy-v1/README.md](legacy-v1/README.md) are the user-facing documentation, and they record which product and Chronicle versions each setting was tested on. They link to the [Chronicle docs](https://docs.posit.co/chronicle/) and the [chronicle.reports README](https://github.com/posit-dev/chronicle-reports) for anything those already cover, rather than repeating it.
 
 There is no build and no test suite, only the lint and file checks in CI. The scripts are POSIX sh, run as `sh scripts/<name>.sh`, and need only Docker with Compose 2.24 or later. Starting either setup needs the license files in `licenses/` (see [licenses/README.md](licenses/README.md)).
 
@@ -54,7 +54,7 @@ Every script sets `repo_root` from its own path, then sources `scripts/lib.sh`. 
 
 - loads `.env`, keeping any value already set in the environment, as Docker Compose does, so `WORKBENCH_VERSION=2026.10.1 sh scripts/start.sh` overrides one run
 - defaults `COMPOSE_FILE` to `compose.yaml`
-- defines `compose()`, which runs `docker compose -p chronicle-example` with `PRODUCT_ARCH` set for the product images
+- defines `compose()`, which runs `docker compose -p chronicle-demo` with `PRODUCT_ARCH` set for the product images
 - has the license check and `check_connect_config`, which stops `start.sh` when `CONNECT_VERSION` is before 2026.11 and Connect's `chronicle-local.gcfg` still has `[Server] Enabled = false`
 
 `stop.sh` handles both setups because `all_compose_files` returns every compose file that exists. It leaves out the no-server overlay, which only removes the server from the main setup.
@@ -65,14 +65,14 @@ Scripts start with a header comment that describes their usage and use `set -eu`
 
 ### Product configuration
 
-`.env` is tracked and is the only place versions are set. Each product service in `compose.yaml` mounts `${CONFIG_DIR:-./config}/<service>` at `/config` and starts through `scripts/product-entrypoint.sh`. On every container start, the entrypoint:
+`.env` is tracked and sets every version. The README Versions table repeats the main setup and supporting versions. The chronicle.reports version is also in the interactive example in the README, and is the default in `scripts/usage-report.R`, which runs without `.env` on other machines. Change them all together. Each product service in `compose.yaml` mounts `${CONFIG_DIR:-./config}/<service>` at `/config` and starts through `scripts/product-entrypoint.sh`. On every container start, the entrypoint:
 
 - saves the image's original config file on the first start, then rewrites the live file as that original plus `config/<service>/additions.*`
 - installs the other files in `/config`, such as `chronicle-local.gcfg` and `repos.conf`, or restores what the image had when `/config` doesn't provide one
 
 Editing a file in `config/<service>/` and running `sh scripts/compose.sh restart <service>` therefore applies the change, and restarts never duplicate keys.
 
-Chronicle stops at startup on any configuration key it doesn't recognize, and older bundled versions recognize fewer keys. Before adding a key to a `chronicle-local.gcfg`, check the README's "Settings to leave out", "Connect before 2026.11" and "Session events and LogOTLPEndpoint" sections, and the "Versions for this layout" section of `no-server/README.md`.
+Chronicle stops at startup on any configuration key it doesn't recognize, and older bundled versions recognize fewer keys. Before adding a key to a `chronicle-local.gcfg`, check the README's "Settings to leave out", "Connect before 2026.11", "Session events and LogOTLPEndpoint" and "Without a separate server" sections.
 
 ### The no-server overlay
 

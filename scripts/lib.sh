@@ -3,6 +3,10 @@
 # this one.
 : "${repo_root:?set repo_root before sourcing lib.sh}"
 
+# The Docker Compose project name. stop.sh also finds the project's containers,
+# volumes, and networks by it.
+project_name=chronicle-demo
+
 # Loads .env into the shell, keeping any value already set in the environment,
 # which is how Docker Compose treats the same file.
 load_env() {
@@ -80,16 +84,20 @@ check_connect_config() {
   fi
 }
 
-# json_field <name>: prints the first string value of that field in the JSON on
-# standard input.
+# json_field <name>: prints the string value of that field in the JSON on
+# standard input. If a line has the field more than once, it prints the last one.
 json_field() {
   sed -n "s/.*\"$1\":\"\([^\"]*\)\".*/\1/p" | head -n 1
 }
 
+# During the legacy migration, scripts that load only compose.yaml would warn that
+# the V1 server is an orphan and suggest removing it. COMPOSE_IGNORE_ORPHANS
+# hides that warning.
 compose() {
   PRODUCT_ARCH=$(product_arch) || exit 1
-  export PRODUCT_ARCH COMPOSE_FILE
-  docker compose -p chronicle-example --env-file "$repo_root/.env" "$@"
+  COMPOSE_IGNORE_ORPHANS=true
+  export PRODUCT_ARCH COMPOSE_FILE COMPOSE_IGNORE_ORPHANS
+  docker compose -p "$project_name" --env-file "$repo_root/.env" "$@"
 }
 
 # Prints the services that run a Chronicle server: every product when

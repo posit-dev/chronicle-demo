@@ -1,11 +1,11 @@
 # Moving from the legacy Chronicle agent and server
 
-The separately installed Posit Chronicle server and agent are legacy. The Chronicle built into Posit products has replaced them, so do not install them. This folder exists only so that sites that still run them can rehearse moving off them.
+The separately installed Posit Chronicle server and agent are legacy. The Chronicle built into Posit products has replaced them, so do not install them. Use this folder only if your site still runs them and you want to rehearse moving off them.
 
 This folder uses two terms that the rest of the repository does not:
 
 - V1 is the separately installed `posit-chronicle` server and `posit-chronicle-agent` packages. Its last release is 2026.01.0.
-- V2 is the Chronicle built into Posit Connect and Posit Workbench 2026.06 and later and into Posit Package Manager 2026.09 and later, sending to a separate Chronicle server. The [main README](../README.md) describes it without the V2 name.
+- V2 is the Chronicle built into Posit products, sending to a separate Chronicle server. Posit Connect and Posit Workbench include it from 2026.06, and Posit Package Manager from 2026.09. The [main README](../README.md) describes this setup without calling it V2.
 
 ## The legacy setup
 
@@ -16,7 +16,7 @@ Workbench B ────── posit-chronicle-agent ──┼──HTTP──> 
 Package Manager    (sends nothing)          ┘            (own container)
 ```
 
-Start it with this command:
+To start the legacy setup, run this command:
 
 ```sh
 sh legacy-v1/scripts/start.sh
@@ -24,26 +24,31 @@ sh legacy-v1/scripts/start.sh
 
 Like `scripts/start.sh`, it needs the license files in `licenses/`, starts clean, and prints the logins. It also removes the files a migration copied into `legacy-v1/state/`. Stop everything with `sh scripts/stop.sh`.
 
-- The `V1_*` variables in `.env` set the versions. Connect and Workbench run 2026.06.0 and Package Manager runs 2026.09.0, the earliest releases that can move to V2, each with its built-in Chronicle turned off ([config/](config/)). The V1 server and agent run 2026.01.0.
-- The V1 server runs in its own container from `ghcr.io/rstudio/chronicle`, on port 5252, with local storage on the `chronicle-v1-data` Docker volume. Real V1 servers often use Amazon Simple Storage Service (S3) instead. The move leaves that bucket untouched.
-- The setup installs the V1 agent from its package inside the Connect and Workbench containers, the way you install it beside the product on a virtual machine (VM). The containers have no systemd, so each one runs the agent in a restart loop.
+- The `V1_*` variables in `.env` set the versions. Connect and Workbench run 2026.06.0, and Package Manager runs 2026.09.0. These are the earliest releases that can move to V2. The files in [config/](config/) turn off the built-in Chronicle in each product. The V1 server and agent run 2026.01.0.
+- The V1 server runs in its own container from `ghcr.io/rstudio/chronicle`, on port 5252, with local storage on the `chronicle-v1-data` Docker volume. Real V1 servers often use Amazon Simple Storage Service (S3) instead. The move does not change that bucket.
+- The setup installs the V1 agent from its package inside the Connect and Workbench containers, just as you install it beside the product on a virtual machine (VM). The containers have no systemd, so each one runs the agent in a restart loop.
 - Package Manager sends nothing, because the V1 agent does not support it.
 - The V1 agents leave `[Agent] Environment` unset, as V1 agents commonly do.
 
-V1 needs keys that you make yourself, and `legacy-v1/scripts/create-agent-keys.sh` makes them during the start. Connect needs an API key with the Administrator role. Workbench needs a read-only admin token for the `posit-chronicle-agent` user, made with `rstudio-server generate-api-token admin 'Posit Chronicle Agent' posit-chronicle-agent --read-only`. V2 needs neither.
+On real hosts, you create the keys that V1 needs. Here, `legacy-v1/scripts/create-agent-keys.sh` sets them up during startup:
 
-`sh legacy-v1/scripts/check-v1.sh` prints the status of the V1 server, which lists each host and when the server last heard from it. `sh legacy-v1/scripts/check-v1.sh --host workbench-a` passes when that host sent data in the last 3 minutes.
+- Connect needs an API key with the Administrator role.
+- Workbench needs a read-only admin token for the `posit-chronicle-agent` user. The command is `rstudio-server generate-api-token admin 'Posit Chronicle Agent' posit-chronicle-agent --read-only`.
+
+V2 needs neither.
+
+`sh legacy-v1/scripts/check-v1.sh` prints the status of the V1 server, which lists each host and when the server last heard from it. `sh legacy-v1/scripts/check-v1.sh --host workbench-a` passes when that host sent data in the last 3 minutes. After `start.sh` finishes, wait a minute before running either command, because the V1 agents need time to send their first data.
 
 ## The move
 
 For each production server, upgrade to a supported version if needed, remove the V1 agent, add two configuration changes, and restart the product once. The move needs no new Posit products or licenses.
 
-Two rules hold throughout:
+Follow two rules throughout the move:
 
 - Each host sends to one Chronicle server at a time.
 - The V1 and V2 servers run side by side only while hosts move.
 
-Run each step below with `sh legacy-v1/scripts/migrate-step.sh <step>`. The section for each step says what the script does and what to run on a real host instead. Run the steps in order. Each one is safe to rerun.
+Run each step below with `sh legacy-v1/scripts/migrate-step.sh <step>`. Run the steps in order. Each one is safe to rerun, but step 2 reports a failure if you rerun it after moving a host (see [step 2](#step-2-build-the-v2-server-beside-v1)). The section for each step says what the script does and what to do on a real host instead.
 
 ### Step 1: Take inventory
 
@@ -51,7 +56,7 @@ Run each step below with `sh legacy-v1/scripts/migrate-step.sh <step>`. The sect
 sh legacy-v1/scripts/migrate-step.sh inventory
 ```
 
-The script prints one row per server, with the host name, the product version, the Chronicle version the product bundles, whether the V1 agent is installed, and its `Environment` if it has one. It also shows whether the server can reach `chronicle-server:5252`, which nothing can until step 2.
+The script prints one row per server. Each row shows the host name, the product version, the bundled Chronicle version, whether the V1 agent is installed, and the `Environment` of that agent if it has one. The last column shows whether the server can reach `chronicle-server:5252`, which no server can until step 2.
 
 For each real production server, collect these details:
 
@@ -62,7 +67,7 @@ For each real production server, collect these details:
 - The network path to the address and port of the new server, and whether the network is IPv4, IPv6-only, or dual-stack
 - The department the server belongs to, and whether it serves public, anonymous visitors
 
-The script cannot show the last two details. A public server can use its own `Environment` value, so its usage stays apart from the internal use of the department.
+The script cannot show the last two details. A public server can use its own `Environment` value, which keeps its usage separate from the internal usage of the department.
 
 Confirm that Connect and Workbench are 2026.06 or later and Package Manager is 2026.09 or later, and that the Workbench license includes the Monitoring feature. Choose the `Environment` value for each server. This rehearsal uses `dept-a` for Connect and Workbench A, `dept-b` for Workbench B, and `shared` for Package Manager.
 
@@ -74,16 +79,16 @@ On an IPv6-only network, move one host first as a test. The built-in Chronicle r
 sh legacy-v1/scripts/migrate-step.sh v2-server
 ```
 
-The script starts the S3 stand-in, creates the `chronicle-v2` bucket, and starts the V2 server, leaving V1 running. It then runs `scripts/check-s3.sh` and `scripts/check-server.sh`, and checks with `check-v1.sh --host` that Connect and both Workbench servers still send to V1. It exits with an error if any check fails.
+The script starts the S3 stand-in, creates the `chronicle-v2` bucket, and starts the V2 server, leaving V1 running. It then runs `scripts/check-s3.sh` and `scripts/check-server.sh`. Last, it uses `check-v1.sh --host` to check that Connect and both Workbench servers still send to V1. It exits with an error if any check fails. If you rerun this step after moving a host, the V1 check fails for that host, because it now sends to V2. That failure is expected.
 
-V2 gets a new bucket, because V2 does not read V1 data and two Chronicle servers writing to the same storage can overwrite each other's files. If the new server does not work, removing it and its bucket is the whole rollback.
+V2 gets a new bucket, because V2 does not read V1 data and two Chronicle servers writing to the same storage can overwrite each other's files. If the new server does not work, remove it and its bucket. Rolling back needs nothing else.
 
-On real hosts, the [main README](../README.md#the-chronicle-server) describes the server and its bucket. From the V1 side, these points apply:
+On real hosts, the [main README](../README.md#the-chronicle-server) describes the server and its bucket. These points also apply when a V1 server is already running:
 
 - Build V2 as a separate deployment with its own host name and certificate, so nothing about the V1 server changes.
-- If the V1 server runs as a container, V2 can run on the same kind of infrastructure. The image moves from `ghcr.io/rstudio/chronicle` to `ghcr.io/posit-dev/chronicle`, with a pinned tag.
+- If the V1 server runs as a container, V2 can run on the same kind of infrastructure. Change the image from `ghcr.io/rstudio/chronicle` to `ghcr.io/posit-dev/chronicle`, and pin the tag.
 - Check the V1 bucket lifecycle rules against the [main README](../README.md#bucket-settings-for-amazon-s3) before copying them.
-- A load balancer health check moves from `/metrics` on V1 to `/`.
+- If a load balancer checks the health of the server, change the path from `/metrics` on V1 to `/` on V2.
 - Before any host moves, check that `chronicle status` on the new server succeeds and lists the S3 bucket, and that its log shows `server is using id`.
 - The V2 server is the production server from the start, so no host moves twice.
 
@@ -93,7 +98,7 @@ On real hosts, the [main README](../README.md#the-chronicle-server) describes th
 sh legacy-v1/scripts/migrate-step.sh connect
 ```
 
-The script stops and removes the V1 agent, and copies the Connect settings from the main setup's [config/connect/](../config/connect/) into `legacy-v1/state/connect/`. For Connect releases before 2026.11, it also sets `[Server] Enabled = true` in `chronicle-local.gcfg` (see [Connect before 2026.11](../README.md#connect-before-202611)). It then restarts Connect and checks its log for Chronicle startup errors.
+The script stops and removes the V1 agent, and copies the Connect settings of the main setup from [config/connect/](../config/connect/) into `legacy-v1/state/connect/`. For Connect releases before 2026.11, it also sets `[Server] Enabled = true` in `chronicle-local.gcfg` (see [Connect before 2026.11](../README.md#connect-before-202611)). It then restarts Connect and checks its log for Chronicle startup errors.
 
 Within a minute, the Connect data reaches the V2 bucket with `environment` `dept-a`:
 
@@ -103,7 +108,7 @@ sh scripts/check-data.sh --host connect --env dept-a --metric connect_
 
 On a VM, follow these steps:
 
-1. Stop and remove the V1 agent, with its configuration file, which holds the Connect API key that V1 needed:
+1. Stop and remove the V1 agent, along with its configuration file, which contains the Connect API key that V1 needed:
 
    ```sh
    sudo systemctl stop chronicle-agent
@@ -112,7 +117,7 @@ On a VM, follow these steps:
    sudo rm -rf /etc/posit-chronicle-agent
    ```
 
-   Revoke the key too. In Connect, sign in as the owner of the key, open the API keys of that user, and delete the one the agent used. If anything else uses the same key, give it a new key first. This rehearsal shows the risk, because its V1 agent uses the administrator's own key.
+   Revoke the key too. In Connect, sign in as the owner of the key, open the API keys of that user, and delete the one the agent used. If anything else uses the same key, give it a new key first. In this rehearsal, for example, the V1 agent uses the administrator's own key.
 
 2. Add the [Connect settings](../README.md#connect) from the main README to `/etc/rstudio-connect/rstudio-connect.gcfg` and `/etc/rstudio-connect/chronicle/chronicle-local.gcfg`, with the `Environment` of this server and the `Address` of the V2 server. Before Connect 2026.11, set `[Server] Enabled = true`.
 3. Restart Connect with `sudo systemctl restart rstudio-connect`.
@@ -136,7 +141,9 @@ config:
     Enabled: true
 ```
 
-Keep the chart default `prometheus.enabled: true`. Then remove the V1 sidecar: drop `chronicleAgent.enabled: true` and any `chronicle-agent` container under `pod.sidecar`, and upgrade the release. Revoke the Connect API key of the sidecar as on a VM, and delete the Secret or values entry that held it. This repository runs only Docker Compose, so it has not run these values.
+Keep the chart default `prometheus.enabled: true`. To remove the V1 sidecar, delete `chronicleAgent.enabled: true` and any `chronicle-agent` container under `pod.sidecar`. Then upgrade the release. Revoke the Connect API key of the sidecar as on a VM, and delete the Secret or values entry that contained it.
+
+These values are untested, because this repository runs only Docker Compose.
 
 ### Step 4: Move Workbench A
 
@@ -144,7 +151,7 @@ Keep the chart default `prometheus.enabled: true`. Then remove the V1 sidecar: d
 sh legacy-v1/scripts/migrate-step.sh workbench-a
 ```
 
-The script does the same as for Connect, with the Workbench settings from [config/workbench-a/](../config/workbench-a/) and `Environment = "dept-a"`. It also reads the Workbench log for Chronicle, `/var/log/rstudio/rstudio-server/chronicle.log`, for `failed to run collector`.
+The script does the same as for Connect, with the Workbench settings from [config/workbench-a/](../config/workbench-a/) and `Environment = "dept-a"`. It also checks the Chronicle log that Workbench writes, `/var/log/rstudio/rstudio-server/chronicle.log`, for `failed to run collector`, and the log of Workbench itself for signs that Chronicle stopped at startup.
 
 Workbench B keeps sending to V1 until the next step, so both servers are in use, and each host sends to exactly one of them:
 
@@ -185,7 +192,7 @@ config:
       otel-logs-endpoint: http://127.0.0.1:5959/v1/logs
 ```
 
-Revoke the Workbench admin token of the sidecar with the commands above, run in the Workbench pod, and delete the Secret or values entry that held it. As with Connect, this repository has not run these values.
+Revoke the Workbench admin token of the sidecar with the commands above, run in the Workbench pod, and delete the Secret or values entry that contained it. As with Connect, these values are untested.
 
 ### Step 5: Move Workbench B
 
@@ -202,7 +209,7 @@ This step is the same as step 4, with `Environment = "dept-b"`. A few minutes la
 sh legacy-v1/scripts/migrate-step.sh package-manager
 ```
 
-Package Manager had no V1 agent, so there is nothing to remove. The script copies the [config/package-manager/](../config/package-manager/) settings from the main setup and restarts Package Manager. To give it data to send, install a package in a Workbench session, such as `install.packages("jsonlite")`, then run this check:
+Package Manager had no V1 agent, so there is nothing to remove. The script copies the [config/package-manager/](../config/package-manager/) settings from the main setup and restarts Package Manager. To give it data to send, install a package in an RStudio Pro session on Workbench, such as `install.packages("jsonlite")`, then run this check:
 
 ```sh
 sh scripts/check-data.sh --host package-manager --env shared --metric ppm_
@@ -212,7 +219,7 @@ On a VM, add the [Package Manager settings](../README.md#package-manager) from t
 
 ### Step 7: Check V2
 
-First sign in to Workbench A at http://localhost:8787 and start two R sessions. Sign in to Workbench B at http://localhost:8788 and start one. Wait a minute, then run this step:
+First sign in to Workbench A at http://localhost:8787 and start two R sessions. Sign in to Workbench B at http://127.0.0.1:8788 and start one. With `localhost` for both, signing in to one signs you out of the other. Wait a minute, then run this step:
 
 ```sh
 sh legacy-v1/scripts/migrate-step.sh check
@@ -220,7 +227,9 @@ sh legacy-v1/scripts/migrate-step.sh check
 
 The script runs `scripts/check-server.sh`, `scripts/check-data.sh`, and `scripts/refine.sh`, then `scripts/check-report.sh --sessions`, which checks that the curated user list and session counts have rows for both `dept-a` and `dept-b`.
 
-On real servers, objects appear under `private/` in the bucket within minutes, and under `daily/` and `curated/` after the first full day, when the usage report has numbers.
+The report step can print that the `connect/content_hits_totals_by_user` and `connect_content_published` datasets are not found. This is expected if nobody has published or opened content in Connect during the rehearsal, and the check still passes.
+
+On real servers, objects appear under `private/` in the bucket within minutes. After the first full day, they also appear under `daily/` and `curated/`, and the usage report has data to show.
 
 ### Step 8: Retire V1
 
@@ -234,21 +243,21 @@ On real servers, wait until the first hosts have sent to V2 for a few weeks. Con
 
 ### Other things to know
 
-- Set `Environment` when each host moves. You cannot relabel data that a host sent without it. If a V1 agent sets `[Agent] Environment`, carry the value over to `chronicle-local.gcfg` unchanged.
+- Set `Environment` when each host moves. You cannot relabel data that a host sent without it. If a V1 agent sets `[Agent] Environment`, copy the value to `chronicle-local.gcfg` unchanged.
 - The move does not convert V1 data, which stays in the V1 storage. chronicle.reports reads only V2 data, so its counts start on the day V2 first receives data.
-- To roll back one host, turn its built-in Chronicle off, reinstall the V1 agent, and restart the product. To roll back the server, remove the V2 server and its bucket. V1 stays untouched until step 8.
+- To roll back one host, turn its built-in Chronicle off, reinstall the V1 agent, and restart the product. To roll back the server, remove the V2 server and its bucket. The V1 server does not change until step 8.
 - With many servers, move a few that are already on supported versions first, to check the new server. Then move the rest in waves: servers ready to move, servers that need a product upgrade, and servers that need network work.
 - Only production servers need to move. Non-production servers take product upgrades through their usual process, and either leave Chronicle off or use their own `Environment` value.
 - To restart one product after editing its files in `legacy-v1/state/<service>/` yourself, run `sh legacy-v1/scripts/migrate-step.sh restart <service>`. It checks the log the same way the steps do.
 
 ## What this rehearsal showed
 
-The steps above ran on Connect and Workbench 2026.06.0 and Package Manager 2026.09.0, sending to a 1.11.1 server. The settings they need are in the [main README](../README.md#product-settings), with the releases each was tested on. The rehearsal also showed these results:
+The steps above ran on Connect and Workbench 2026.06.0 and Package Manager 2026.09.0, sending to a 1.11.3 server. The settings they need are in the [main README](../README.md#product-settings), with the releases each was tested on. The rehearsal also showed these results:
 
-- Agents bundled in 2026.06 (Chronicle 2026.06.1) and the Package Manager agent (1.2.0) work with the 1.11.1 server.
-- Workbench reads `chronicle-local.gcfg` from `/etc/rstudio/` on both 2026.06.0 and 2026.11.1.
+- Agents bundled in 2026.06 (Chronicle 2026.06.1) and the Package Manager agent (1.2.0) work with the 1.11.3 server.
+- Workbench reads `chronicle-local.gcfg` from `/etc/rstudio/` on 2026.06.0, 2026.11.1, and 2026.12.1.
 - `Environment` set on 2026.06 products reaches the curated data, so the two Workbench servers show as `dept-a` and `dept-b`.
 - Package Manager 2026.09 keeps its Chronicle running as an agent only, with no extra setting.
 - An unknown key in the Connect 2026.06 `chronicle-local.gcfg` shows in the Connect log only as `Chronicle exited with error: exit status 1`, followed by `Failed to start Chronicle`.
-- In the demo, the V1 server used 31 mebibytes (MiB) of memory and the V2 server 56 MiB, each under 2% of one CPU.
+- In the demo, the V1 server used 31 mebibytes (MiB) of memory and the V2 server, then at 1.11.1, used 56 MiB, each under 2% of one CPU.
 - This rehearsal did not check whether Connect 2026.06 gives content hits a content type, because nobody published content.
