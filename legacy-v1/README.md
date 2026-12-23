@@ -209,7 +209,7 @@ This step is the same as step 4, with `Environment = "dept-b"`. A few minutes la
 sh legacy-v1/scripts/migrate-step.sh package-manager
 ```
 
-Package Manager had no V1 agent, so there is nothing to remove. The script copies the [config/package-manager/](../config/package-manager/) settings from the main setup and restarts Package Manager. To give it data to send, install a package in a Workbench session, such as `install.packages("jsonlite")`, then run this check:
+Package Manager had no V1 agent, so there is nothing to remove. The script copies the [config/package-manager/](../config/package-manager/) settings from the main setup and restarts Package Manager. To give it data to send, install a package in an RStudio Pro session on Workbench, such as `install.packages("jsonlite")`, then run this check:
 
 ```sh
 sh scripts/check-data.sh --host package-manager --env shared --metric ppm_
@@ -219,7 +219,7 @@ On a VM, add the [Package Manager settings](../README.md#package-manager) from t
 
 ### Step 7: Check V2
 
-First sign in to Workbench A at http://localhost:8787 and start two R sessions. Sign in to Workbench B at http://localhost:8788 and start one. Wait a minute, then run this step:
+First sign in to Workbench A at http://localhost:8787 and start two R sessions. Sign in to Workbench B at http://127.0.0.1:8788 and start one. With `localhost` for both, signing in to one signs you out of the other. Wait a minute, then run this step:
 
 ```sh
 sh legacy-v1/scripts/migrate-step.sh check

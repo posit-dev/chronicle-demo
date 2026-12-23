@@ -46,6 +46,9 @@ compose up -d --wait --wait-timeout 600
 
 sh "$repo_root/scripts/create-users.sh"
 
+# Workbench B's URL uses 127.0.0.1 because browsers share cookies between ports
+# on one host name, so signing in to both servers at localhost signs you out of
+# the first.
 cat <<EOF
 
 Posit Team is running. $layout
@@ -53,7 +56,7 @@ Posit Team is running. $layout
   Service               URL                                          Login
   Connect               http://localhost:3939                        admin / $DEMO_PASSWORD
   Workbench A (dept-a)  http://localhost:8787                        $DEMO_USER / $DEMO_PASSWORD
-  Workbench B (dept-b)  http://localhost:8788                        $DEMO_USER / $DEMO_PASSWORD
+  Workbench B (dept-b)  http://127.0.0.1:8788                        $DEMO_USER / $DEMO_PASSWORD
   Package Manager       http://localhost:4242                        none
   S3 file browser       http://localhost:8888/buckets/chronicle-v2/  none
 

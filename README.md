@@ -21,13 +21,13 @@ The demo can also run [without a separate server](#without-a-separate-server), s
    ```
 
    The remaining steps are the same for both. The first start pulls the images and takes several minutes. When it finishes, it prints the URLs and logins.
-4. Sign in to Workbench A at http://localhost:8787 and Workbench B at http://localhost:8788 as `demo` with the password `chronicle-demo`. Start an R session on each, and install a package in one of them:
+4. Sign in to Workbench A at http://localhost:8787 and Workbench B at http://127.0.0.1:8788 as `demo` with the password `chronicle-demo`. Use `127.0.0.1` for Workbench B, because browsers share cookies between ports on the same host name, and signing in to both servers at `localhost` signs you out of the first one. Start an RStudio Pro session on each, and install a package in one of them:
 
    ```r
    install.packages("jsonlite")
    ```
 
-   The package downloads from the demo Package Manager, which gives Package Manager data to send.
+   The package downloads from the demo Package Manager, which gives Package Manager data to send. In a Positron Pro session, R first asks two questions about a personal library. Answer `yes` to both, or nothing downloads.
 5. Wait a minute, then check that data from every product has reached the bucket:
 
    ```sh
@@ -41,14 +41,14 @@ The demo can also run [without a separate server](#without-a-separate-server), s
    sh scripts/publish-reports.sh
    ```
 
-   The first run takes about a minute. The script prints a URL for each dashboard. Sign in to Connect at http://localhost:3939 as `admin` with the password `chronicle-demo`, and open each dashboard. The dashboards have no data to show until the next step, but publishing and opening them gives Connect deployments and content hits to report.
+   The first run takes about a minute. The script prints a URL for each dashboard. Sign in to Connect at http://localhost:3939 as `admin` with the password `chronicle-demo`, and open each dashboard. The dashboards have no data to show until the next step, and the Connect dashboard displays a message about waiting at least 30 hours. You do not need to wait, because the next step prepares the data immediately. Publishing and opening the dashboards now gives Connect deployments and content hits to report.
 7. Wait a minute, then curate today's data, which prepares it for the reports. Without this command, the server does it the next day:
 
    ```sh
    sh scripts/refine.sh
    ```
 
-   Reload the dashboards. The usage report shows active users, content hits, and content deployments for Connect, and active users and sessions for Workbench.
+   Reload the dashboards. The usage report shows active users, content hits, and content deployments for Connect, and active users and sessions for Workbench. It counts `demo` as two active Workbench users, because `demo` has a different user ID on each Workbench server. The Workbench dashboard counts `demo` once.
 8. Stop everything and remove its data:
 
    ```sh
@@ -107,7 +107,7 @@ Two products need an extra setting before 2026.11:
   Service               URL                                          Login
   Connect               http://localhost:3939                        admin / chronicle-demo
   Workbench A (dept-a)  http://localhost:8787                        demo / chronicle-demo
-  Workbench B (dept-b)  http://localhost:8788                        demo / chronicle-demo
+  Workbench B (dept-b)  http://127.0.0.1:8788                        demo / chronicle-demo
   Package Manager       http://localhost:4242                        none
   S3 file browser       http://localhost:8888/buckets/chronicle-v2/  none
 ```
